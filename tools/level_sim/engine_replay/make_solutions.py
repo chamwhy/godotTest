@@ -40,7 +40,11 @@ def main():
     sol = {}
     for name in names:
         raw = sim.load(os.path.join(MAPS, name + ".json"))
-        g = sim.Game(raw)
+        try:
+            g = sim.Game(raw)
+        except StopIteration:
+            print(f"{name}: 플레이어가 없는 맵 — 건너뜀")
+            continue
         keys = shortest(g)
         if keys is None:
             print(f"{name}: 시뮬레이터에서 클리어 불가 — 건너뜀")

@@ -23,6 +23,11 @@ func apply_data(data: Dictionary) -> void:
 	update_sprite()
 
 
+## 이 칸에 멈춰 있으면 띄울 안내 (HoldHint가 묻는다). 이미 깬 포탈만 길게 눌러 들어간다.
+func hold_hint() -> String:
+	return "hold to enter" if cleared else ""
+
+
 func update_sprite() -> void:
 	number_sprite.texture = number_textures[num]
 	if cleared:

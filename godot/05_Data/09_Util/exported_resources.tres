@@ -13,7 +13,7 @@
 [ext_resource type="PackedScene" uid="uid://bq5x7mhrv3e2n" path="res://04_Scenes/Entities/goblin.tscn" id="10_gobln"]
 [ext_resource type="PackedScene" uid="uid://bvaussy657i4r" path="res://04_Scenes/Entities/obstacle.tscn" id="11_obstc"]
 [ext_resource type="PackedScene" uid="uid://bsrgrsrdh6kkt" path="res://04_Scenes/Entities/chili.tscn" id="12_chili"]
-[ext_resource type="PackedScene" uid="uid://bjivw7onrfv6n" path="res://04_Scenes/Entities/plate.tscn" id="13_plate"]
+[ext_resource type="PackedScene" path="res://04_Scenes/Entities/hub_exit.tscn" id="13_hubexit"]
 
 [resource]
 script = ExtResource("1_8ssbv")
@@ -23,8 +23,8 @@ entityScenes = Dictionary[String, PackedScene]({
 "cocoon": ExtResource("9_h1e2h"),
 "cookie": ExtResource("5_k3ru8"),
 "goblin": ExtResource("10_gobln"),
+"hubExit": ExtResource("13_hubexit"),
 "obstacle": ExtResource("11_obstc"),
-"plate": ExtResource("13_plate"),
 "player": ExtResource("2_77qpq"),
 "stone": ExtResource("6_dpfcg"),
 "tile": ExtResource("3_2mgts"),

@@ -113,13 +113,14 @@ select:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 }
 .chip.t-floor{background:var(--tile-floor); color:var(--muted); border:1px solid var(--line)}
 .chip.t-hole{background:var(--tile-hole); color:var(--tile-hole-fg)}
+.chip.t-plate{background:var(--c-plate)}
+.chip.e-hubExit,.ent.e-hubExit{background:var(--c-portal)}
 .chip.t-erase{background:var(--surface-2); color:var(--muted); border:1px dashed var(--line)}
 .chip.t-select{background:var(--surface-2); color:var(--fg); border:1px solid var(--line)}
 .chip.e-player{background:var(--c-player)} .chip.e-clear{background:var(--c-clear)}
 .chip.e-worldPortal{background:var(--c-portal)} .chip.e-wall{background:var(--c-wall)}
 .chip.e-trap{background:var(--c-trap)} .chip.e-cookie{background:var(--c-cookie)}
 .chip.e-obstacle{background:var(--c-obstacle)} .chip.e-chili{background:var(--c-chili)}
-.chip.e-plate{background:var(--c-plate)}
 .chip.e-cocoon{background:var(--c-cocoon)} .chip.e-stone{background:var(--c-stone)}
 .chip.e-goblin{background:var(--c-goblin)}
 .tool .nm{min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
@@ -136,6 +137,9 @@ select:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
   align-content:center; justify-content:center;
 }
 .cell.hole{background:var(--tile-hole); border-color:#000}
+/* 발판 = 바닥의 속성. 게임처럼 바닥보다 조금 작은 둥근 패드를 깐다 (위 개체와 같이 보임) */
+.cell.plate::before{content:""; position:absolute; inset:8%; border-radius:22%;
+  background:var(--c-plate); opacity:.45; pointer-events:none}
 .cell.sel{outline:2px solid var(--accent); outline-offset:1px; z-index:2}
 .cell.dragover{outline:2px dashed var(--accent); outline-offset:1px; z-index:2}
 .cell:focus-visible{outline:2px solid var(--accent); outline-offset:1px; z-index:2}
@@ -149,7 +153,6 @@ select:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .ent.e-worldPortal{background:var(--c-portal)} .ent.e-wall{background:var(--c-wall)}
 .ent.e-trap{background:var(--c-trap)} .ent.e-cookie{background:var(--c-cookie)}
 .ent.e-obstacle{background:var(--c-obstacle)} .ent.e-chili{background:var(--c-chili)}
-.ent.e-plate{background:var(--c-plate)}
 .ent.e-cocoon{background:var(--c-cocoon)} .ent.e-stone{background:var(--c-stone)}
 .ent.e-goblin{background:var(--c-goblin)}
 .ent.pick{box-shadow:0 0 0 2px var(--fg)}
@@ -387,7 +390,7 @@ const PRESETS = (() => {
 // def가 null이면 "값이 있을 때만 쓴다"는 뜻이다.
 // RANK는 EntitySpawner.RANK와 같아야 한다 (스폰 순서 = 시작 칸 상호작용 순서).
 // ─────────────────────────────────────────────────────────────
-const RANK = {trap:0, chili:0, plate:0, wall:1, obstacle:1, cookie:2, cocoon:3, worldPortal:10, clear:11, stone:20, goblin:50, player:90};
+const RANK = {trap:0, chili:0, wall:1, obstacle:1, cookie:2, cocoon:3, worldPortal:10, hubExit:10, clear:11, stone:20, goblin:50, player:90};
 
 const SPEC = {
   player:      {nm:'플레이어', g:'P', key:'1', fields:[
@@ -401,6 +404,7 @@ const SPEC = {
                   {k:'to_s', t:'num', def:0, lb:'가는 스테이지'},
                   {k:'num',  t:'num', def:null, lb:'표시 숫자',
                    hint:'비우면 가는 스테이지 번호를 쓴다. to_s가 0이면 숫자 없는 월드 출구가 된다'}]},
+  hubExit:     {nm:'허브 출구', g:'⇡', key:'e', fields:[]},
   wall:        {nm:'벽', g:'▦', key:'4', fields:[]},
   obstacle:    {nm:'장애물', g:'▣', key:'5', fields:[
                   {k:'ma', t:'num', def:1, lb:'부수는 공격력', hint:'1 = 항아리, 2 = 기둥'}]},
@@ -413,7 +417,6 @@ const SPEC = {
                   {k:'heal', t:'num', def:1, omit:1, lb:'회복량'}]},
   cocoon:      {nm:'누에고치', g:'●', key:'9', fields:[]},
   stone:       {nm:'돌', g:'■', key:'0', fields:[]},
-  plate:       {nm:'발판', g:'◫', key:'p', fields:[]},
   goblin:      {nm:'고블린', g:'G', key:'g', fields:[
                   {k:'move', t:'sel', def:'patrol', opts:['patrol','chase'], lb:'행동',
                    optLb:{patrol:'순찰', chase:'추적'}},
@@ -421,7 +424,9 @@ const SPEC = {
                    optLb:{U:'↑ 위', D:'↓ 아래', L:'← 왼쪽', R:'→ 오른쪽'}, onlyIf:e => e.move !== 'chase'},
                   {k:'atk',  t:'num', def:1, omit:1, lb:'피해량'}]},
 };
-const ORDER = ['player','clear','worldPortal','wall','obstacle','trap','chili','cookie','cocoon','stone','plate','goblin'];
+const ORDER = ['player','clear','worldPortal','hubExit','wall','obstacle','trap','chili','cookie','cocoon','stone','goblin'];
+const PLATE_TILE = 2;   // tile_map 값: 0 구멍, 1 바닥, 2 발판 바닥 (발판은 개체가 아니라 바닥의 속성)
+const plateCount = () => S.tiles.reduce((n, row) => n + row.filter(v => v === PLATE_TILE).length, 0);
 
 // 예전 형식(벽 ma / 일회성 함정 / healItem / moveBox)을 지금 형식으로 바꾼다.
 // 붙여넣은 옛 맵이나 옛 프리셋을 그대로 열어도 되게 한다.
@@ -532,13 +537,24 @@ function newMap(w, h){
 function loadRaw(raw){
   const tm = raw.tile_map || [[1]];
   const h = tm.length, w = Math.max(...tm.map(r => r.length));
-  const tiles = Array.from({length:h}, (_, y) => Array.from({length:w}, (_, x) => (tm[y] && tm[y][x]) ? 1 : 0));
+  const tiles = Array.from({length:h}, (_, y) => Array.from({length:w}, (_, x) => {
+    const v = tm[y] ? tm[y][x] : 0;
+    return v === PLATE_TILE ? PLATE_TILE : (v ? 1 : 0);
+  }));
   const meta = blankMeta();
   for(const k of ['world','stage','map_name','tile_size_x','tile_size_y','zoom','padding']){
     if(raw[k] !== undefined) meta[k] = raw[k];
   }
   meta.offset = Array.isArray(raw.offset) ? raw.offset.slice(0,2) : null;
-  const ents = (raw.entities || []).map(migrateEnt);
+  // 예전 plate 개체 → 그 칸을 발판 바닥으로
+  const ents = [];
+  for(const e of (raw.entities || []).map(migrateEnt)){
+    if(e.obj_type === 'plate'){
+      if(tiles[e.y] && tiles[e.y][e.x]) tiles[e.y][e.x] = PLATE_TILE;
+      continue;
+    }
+    ents.push(e);
+  }
   S = {meta, tiles, ents};
   declared = {w: raw.map_width, h: raw.map_height, aw: w, ah: h};
   sel = -1; selCell = null;
@@ -568,13 +584,14 @@ function renderGrid(){
       const c = el('button', 'cell');
       c.type = 'button';
       if(!S.tiles[y][x]) c.classList.add('hole');
+      if(S.tiles[y][x] === PLATE_TILE) c.classList.add('plate');
       c.dataset.x = x; c.dataset.y = y;
       c.setAttribute('aria-label', `${x},${y}`);
       const here = S.ents.map((e, i) => [e, i]).filter(([e]) => e.x === x && e.y === y);
       c.dataset.count = here.length;
       for(const [e, i] of here){
         const n = artNode(e, 'span', 'ent');
-        if(e.obj_type === 'clear' && S.ents.some(o => o.obj_type === 'cocoon' || o.obj_type === 'plate')) n.classList.add('gated');
+        if(e.obj_type === 'clear' && (S.ents.some(o => o.obj_type === 'cocoon') || plateCount() > 0)) n.classList.add('gated');
         n.draggable = true;
         n.dataset.idx = i;
         n.title = SPEC[e.obj_type] ? SPEC[e.obj_type].nm : e.obj_type;
@@ -601,6 +618,7 @@ function renderTools(){
   tt.append(
     mk('t-floor', '·', '바닥', () => setTool({kind:'tile', v:1}), tool.kind==='tile'&&tool.v===1, 'F'),
     mk('t-hole', '○', '구멍', () => setTool({kind:'tile', v:0}), tool.kind==='tile'&&tool.v===0, 'H'),
+    mk('t-plate', '◫', '발판', () => setTool({kind:'tile', v:PLATE_TILE}), tool.kind==='tile'&&tool.v===PLATE_TILE, 'P'),
     mk('t-select', '▸', '선택', () => setTool({kind:'select'}), tool.kind==='select', 'S'),
     mk('t-erase', '×', '지우개', () => setTool({kind:'erase'}), tool.kind==='erase', 'X'),
   );
@@ -771,12 +789,9 @@ function renderChecks(){
 
   const cocoons = S.ents.filter(e => e.obj_type === 'cocoon').length;
   if(cocoons) add('ok', `누에고치 ${cocoons}개 — 전부 부숴야 목표 포탈이 열린다`);
-  const plates = S.ents.filter(e => e.obj_type === 'plate').length;
+  const plates = plateCount();
   if(plates){
-    const weights = S.ents.filter(e => e.obj_type === 'stone').length;
-    add(weights >= plates ? 'ok' : 'warn',
-        `발판 ${plates}개 — 전부 눌려 있어야 목표 포탈이 열린다` +
-        (weights >= plates ? '' : ` (돌 ${weights}개. 고블린·고치로 누르지 않으면 모자란다)`));
+    add('ok', `발판 ${plates}개 — 전부 눌려 있어야 목표 포탈이 열린다. 가시가 아닌 개체가 멈춰 있으면 눌림 (실타래는 켜졌을 때만)`);
   }
 
   if(players.length === 1){
@@ -862,9 +877,9 @@ function buildJSON(){
 // build.py가 읽는 ASCII 스펙. 기호로 못 적는 것은 extra 줄로 내린다.
 function buildSpec(){
   const h = S.tiles.length, w = S.tiles[0].length;
-  const grid = S.tiles.map(r => r.map(v => v ? '.' : '_'));
+  const grid = S.tiles.map(r => r.map(v => v === PLATE_TILE ? 'O' : v ? '.' : '_'));
   const extras = [];
-  const prio = ['player','clear','cocoon','stone','goblin','wall','obstacle','trap','chili','cookie','plate','worldPortal'];
+  const prio = ['player','clear','cocoon','stone','goblin','wall','obstacle','trap','chili','cookie','worldPortal'];
   const taken = {};
 
   const symOf = e => {
@@ -881,7 +896,6 @@ function buildSpec(){
     if(t === 'obstacle'){ const ma = e.ma ?? 1; return ma === 1 ? 'j' : ma === 2 ? 'V' : null; }
     if(t === 'trap'){ const a = e.atk ?? 1; return (a >= 1 && a <= 3) ? String(a) : null; }
     if(t === 'chili') return 'c';
-    if(t === 'plate') return 'O';
     if(t === 'cookie') return (e.heal ?? 1) === 1 ? 'H' : null;
     return null;
   };
@@ -896,7 +910,9 @@ function buildSpec(){
     // 구멍 위의 오브젝트는 격자 글자로 못 적는다. 글자를 쓰면 구멍이 바닥이 되어
     // 버리기 때문이다 (01_08의 "구멍 위 부서지는 벽"이 그 경우다). extra로 내린다.
     const onHole = !S.tiles[e.y][e.x];
-    if(s && !taken[key] && !onHole){ grid[e.y][e.x] = s; taken[key] = true; continue; }
+    // 발판 칸의 글자는 O로 남겨야 한다. 위에 놓인 개체는 extra로 내린다.
+    const onPlate = S.tiles[e.y][e.x] === PLATE_TILE;
+    if(s && !taken[key] && !onHole && !onPlate){ grid[e.y][e.x] = s; taken[key] = true; continue; }
     const kv = Object.entries(entOut(e))
       .filter(([k]) => k !== 'x' && k !== 'y' && k !== 'obj_type')
       .map(([k, v]) => `${k}=${v}`).join(' ');
@@ -971,6 +987,7 @@ function setupGrid(){
       painting = tool.v;
       S.tiles[c.y][c.x] = painting;
       c.node.classList.toggle('hole', !painting);
+      c.node.classList.toggle('plate', painting === PLATE_TILE);
       ev.preventDefault();
     }
   });
@@ -980,6 +997,7 @@ function setupGrid(){
     if(S.tiles[c.y][c.x] !== painting){
       S.tiles[c.y][c.x] = painting;
       c.node.classList.toggle('hole', !painting);
+      c.node.classList.toggle('plate', painting === PLATE_TILE);
     }
   });
   window.addEventListener('pointerup', () => {
@@ -1036,7 +1054,8 @@ function setupGrid(){
     $('hover').textContent = c ? `x ${c.x}, y ${c.y}` : '—';
     if(c){
       const n = S.ents.filter(e => e.x === c.x && e.y === c.y).length;
-      $('cellinfo').textContent = (S.tiles[c.y][c.x] ? '바닥' : '구멍') + (n ? ` · 오브젝트 ${n}` : '');
+      const t = S.tiles[c.y][c.x];
+      $('cellinfo').textContent = (t === PLATE_TILE ? '발판' : t ? '바닥' : '구멍') + (n ? ` · 오브젝트 ${n}` : '');
     }
   });
   g.addEventListener('pointerleave', () => { $('hover').textContent = '—'; $('cellinfo').textContent = ''; });
@@ -1162,6 +1181,7 @@ function setupUI(){
     const k = ev.key.toLowerCase();
     if(k === 'f') setTool({kind:'tile', v:1});
     else if(k === 'h') setTool({kind:'tile', v:0});
+    else if(k === 'p') setTool({kind:'tile', v:PLATE_TILE});
     else if(k === 's') setTool({kind:'select'});
     else if(k === 'x') setTool({kind:'erase'});
     else if(k === 'delete' || k === 'backspace'){

@@ -14,6 +14,8 @@ extends Node
 ## 정방향 턴과 되돌리기 턴이 모두 끝난 뒤 발생한다.
 ## 턴 결과(사망·낙하 등)를 보고 UI를 갱신하는 쪽이 구독한다.
 signal turn_finished()
+## 정방향 턴·되돌리기 턴이 막 시작될 때. 칸에 붙은 안내(hold 안내 등)를 바로 거둘 때 쓴다.
+signal turn_started()
 
 
 # ─────────────────────────────────────────────
@@ -130,6 +132,7 @@ func _run_locked(job: Callable) -> void:
 # ─────────────────────────────────────────────
 func run_turn(player: Player, dir: Position) -> void:
 	is_turn_running = true
+	turn_started.emit()
 
 	# ① 턴 시작 시점 state 스냅샷
 	var turn_record = UndoManager.pre_action()
@@ -204,6 +207,7 @@ func run_undo() -> void:
 		return
 
 	is_turn_running = true
+	turn_started.emit()
 
 	# ① 논리 복원 (진실의 원천 = state)
 	UndoManager.restore_states(turn_record)

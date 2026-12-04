@@ -8,6 +8,9 @@ func reset() -> void:
 
 func apply_data(data: Dictionary):
 	super.apply_data(data)
+	# 연출이 없거나 끊긴 턴(애니메이션 도중 리셋 등)에도 턴이 끝나면 곡 상태를 다시 맞춘다
+	if not ActionManager.turn_finished.is_connected(_sync_bgm):
+		ActionManager.turn_finished.connect(_sync_bgm)
 
 #region Emotion
 
@@ -97,20 +100,26 @@ func _undo_anim_attack(tween: Tween, data: Dictionary) -> void:
 	super._undo_anim_attack(tween, data)
 
 func _anim_falling(tween: Tween, data: Dictionary) -> void:
-	AudioManager.set_bgm_paused(true)
+	_sync_bgm()
 	super._anim_falling(tween, data)
 
 func _anim_undo_falling(tween: Tween, data: Dictionary) -> void:
-	# TODO: 떨어지지 않았어도 죽은 상황이 존재할 수 있음.
-	AudioManager.set_bgm_paused(false)
+	_sync_bgm()
 	super._anim_undo_falling(tween, data)
 
 func _anim_died(tween: Tween, data: Dictionary) -> void:
-	AudioManager.set_bgm_paused(true)
+	_sync_bgm()
 	super._anim_died(tween, data)
 
 func _undo_anim_died(tween: Tween, data: Dictionary) -> void:
-	# TODO: 죽지 않았어도 떨어진 상태가 존재할 수 있음.
-	AudioManager.set_bgm_paused(false)
+	_sync_bgm()
 	super._undo_anim_died(tween, data)
+
+
+## BGM은 "플레이어가 죽었거나 떨어졌으면 멈춤"을 그대로 따른다.
+## 예전엔 연출마다 멈춤/재개를 따로 걸어서, 죽음과 낙하가 겹친 턴을 되돌리면
+## 한쪽만 풀리거나(곡이 계속 멈춤) 아직 죽어 있는데 곡이 다시 나오는 틈이 있었다.
+## 연출이 재생될 때는 논리 상태가 이미 확정돼 있으므로(정방향·되돌리기 모두) 상태를 본다.
+func _sync_bgm() -> void:
+	AudioManager.set_bgm_paused(is_dead or is_fallen)
 #endregion

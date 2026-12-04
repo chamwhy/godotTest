@@ -46,11 +46,13 @@ static func _spawn_tiles(data: MapData, parent: Node2D) -> void:
 				})
 
 
+## 주변 8칸의 바닥 유무(0/1). 타일 모양(테두리)은 바닥이 있는지만 본다.
+## tile_map 값 그대로 넘기면 발판(2) 같은 바닥 속성이 비트 계산을 깨뜨린다.
 static func _surround_of(rows: Array, y: int, x: int) -> Array:
 	var get_at := func(sy: int, sx: int) -> int:
 		if sy < 0 or sy >= rows.size(): return 0
 		if sx < 0 or sx >= rows[sy].size(): return 0
-		return rows[sy][sx]
+		return 1 if int(rows[sy][sx]) != 0 else 0
 	return [
 		[get_at.call(y-1, x-1), get_at.call(y-1, x), get_at.call(y-1, x+1)],
 		[get_at.call(y,   x-1), get_at.call(y,   x), get_at.call(y,   x+1)],
@@ -61,9 +63,10 @@ static func _surround_of(rows: Array, y: int, x: int) -> Array:
 # ─────────────────────────────────────────────
 # 엔티티
 # ─────────────────────────────────────────────
-# 바닥 개체(가시·칠리·발판)가 먼저다. 그 위에 스폰되는 개체가 진입 판정을 받는다.
-# 발판·고치는 클리어 포탈보다 먼저여야 포탈이 잠김 여부를 안다 (StageContext).
-const RANK := {"trap": 0, "chili": 0, "plate": 0, "wall": 1, "obstacle": 1, "cookie": 2, "cocoon": 3, "worldPortal": 10, "clear": 11, "stone": 20, "goblin": 50, "player": 90}
+# 바닥 개체(가시·칠리)가 먼저다. 그 위에 스폰되는 개체가 진입 판정을 받는다.
+# 고치는 클리어 포탈보다 먼저여야 포탈이 잠김 여부를 안다 (StageContext).
+# 발판은 개체가 아니라 바닥 속성(tile_map 값 2)이라 타일과 함께 가장 먼저 깔린다.
+const RANK := {"trap": 0, "chili": 0, "wall": 1, "obstacle": 1, "cookie": 2, "cocoon": 3, "worldPortal": 10, "hubExit": 10, "clear": 11, "stone": 20, "goblin": 50, "player": 90}
 
 static func _spawn_entities(data: MapData, parent: Node2D) -> void:
 	
@@ -81,17 +84,16 @@ static func _spawn_entities(data: MapData, parent: Node2D) -> void:
 		
 		# 플레이어 위치 강제 지정 (1회성)
 		if isFixplayerPos and type_name == "player":
-			if StageContext.worldPortals.has(fixed_playerPos_key) \
-				and entity_data.has("x") \
-				and entity_data.has("y"):
+			# 성공하든 못 하든 이번 한 번으로 끝낸다. 남겨 두면 다음 맵 로드(리셋 등)까지 끌려간다.
+			isFixplayerPos = false
+			if StageContext.worldPortals.has(fixed_playerPos_key):
 				LogUtil.write("플레이어 위치 강제 지정 (1회성)")
 				var pos: Position = StageContext.worldPortals[fixed_playerPos_key]
 				entity_data = entity_data.duplicate()
 				entity_data["x"] = pos.x
 				entity_data["y"] = pos.y
-				isFixplayerPos = false
 			else:
-				push_warning("EntitySpawner: player entity에 x/y 키 없음 → %s" % entity_data.keys())
+				push_warning("EntitySpawner: 이 맵에 %d 포탈이 없어 시작 위치에 둔다" % fixed_playerPos_key)
 		
 		var scene: PackedScene = Config.EXP_RES.entityScenes.get(type_name)
 		if scene == null:

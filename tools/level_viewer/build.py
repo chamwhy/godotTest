@@ -162,9 +162,9 @@ OBJECT_INFO = {
                 "code": "Stone.on_hit — 맞은 힘만큼 날아가고, 날아간 거리만큼 힘이 준다"},
     "cookie": {"name": "쿠키", "art": "쿠키 그림(Cookie)", "frames": [("sprite_frames", "쿠키 — 3프레임")],
                "code": "Cookie — 체력 +heal. 들어온 개체가 무엇이든 소멸 (효과는 on_heal 이 있을 때만)"},
-    "plate": {"name": "발판", "art": "임시 — 코드로 그린 사각형 (눌리면 어둡게 가라앉음)", "frames": [],
-              "code": "Plate — 막는 개체가 멈춰 있으면 눌림. 전부 눌려야(고치도 전멸해야) 목표 포탈이 켜짐",
-              "warn": "전용 그림이 없다. Plate._draw 의 임시 사각형을 쓴다."},
+    "plate": {"name": "발판 (바닥 속성, tile_map 2)", "art": "임시 — 코드로 그린 둥근 사각형 패드 (안 눌림 회색 → 눌림 초록, 부드럽게 바뀜)", "frames": [],
+              "code": "Tile 발판 — 가시 아닌 무게(플레이어·돌·벽·항아리·칠리·쿠키·켜진 실타래 등)가 멈춰 있으면 눌림. 전부 눌려야(고치도 전멸해야) 목표 포탈이 켜짐",
+              "warn": "전용 그림이 없다. tile.tscn 의 plate_pad_texture 에 그림을 넣으면 임시 패드 대신 쓰인다."},
     "clear": {"name": "목표 포탈 (실타래)", "art": "초록 실타래(wool)", "frames": [("sprite_frames", "실타래 — 3프레임")],
               "code": "ClearPortal — 누에고치가 남았거나 발판이 안 눌렸으면 알파 0.5(꺼짐), 조건이 맞으면 1.0",
               "warn": "활성화 효과음이 없다(QA R-2)."},
@@ -172,6 +172,9 @@ OBJECT_INFO = {
                     "frames": [("sprite_frames", "포탈 배경 — 3프레임 (안 깬 곳 #8dc977, 깬 곳 #a5b3a1 틴트)"),
                                ("number_textures", "숫자 n_1~n_15 (num 0 = 숫자 없음 → 월드 출구 표시)")],
                     "code": "WorldPortal.update_sprite"},
+    "hubExit": {"name": "월드 허브 출구", "art": "임시 — 코드로 그린 동그라미 + 위 화살표", "frames": [],
+                "code": "HubExit — 밟아도 아무 일 없음. 위에서 길게 누르면 0-0으로, 0-0에서는 그 월드 포탈 위에 선다",
+                "warn": "전용 그림이 없다. hub_exit.tscn 의 AnimatedSprite2D 에 그림을 넣으면 임시 그림은 안 그려진다."},
     "goblin": {"name": "고블린 (3월드 · 움직이는 적)", "art": "임시 — 누에고치 그림에 색만 입힘 (순찰 연두 / 추적 붉은색)",
                "frames": [("sprite_frames", "누에고치 프레임 재사용 (플레이스홀더) — modulate 로 종류 구분")],
                "code": "Goblin._apply_kind_look — patrol 이면 순찰 색, chase 면 추적 색. 플레이어 1행동마다 1칸",
@@ -183,7 +186,7 @@ OBJECT_INFO = {
              "code": "Tile.update_tile_sprites — 시계방향 3비트 코드로 8종 중 선택"},
 }
 OBJECT_ORDER = ["tile", "player", "trap", "chili", "cookie", "wall", "obstacle", "cocoon", "stone", "plate", "goblin",
-                "clear", "worldPortal"]
+                "clear", "worldPortal", "hubExit"]
 
 COMMON_SFX_NOTE = "모든 개체 공통(Element): 맞을 때 hit-1 · 막힐 때 parry · 떨어질 때 falling"
 
@@ -209,7 +212,8 @@ def build_objects():
     scenes = entity_scenes()
     objects, used_png = [], set()
     for typ in OBJECT_ORDER:
-        scene = scenes[typ]
+        # 발판은 개체가 아니라 바닥의 속성이라 자기 씬이 없다 — 타일 씬(Tiles.gd)에 있다
+        scene = scenes[typ] if typ in scenes else scenes["tile"]
         ext, sections, _ = parse_godot_file(scene)
         info = OBJECT_INFO[typ]
         script = None
@@ -407,6 +411,19 @@ def build_level(key):
     }
     is_hub = any(e["obj_type"] == "worldPortal" for e in raw["entities"])
     lv["hub"] = is_hub
+    if not any(e["obj_type"] == "player" for e in raw["entities"]):
+        # 만드는 중인 맵 — 그림은 보여 주되 분석은 건너뛴다(시뮬레이터는 플레이어가 있어야 돈다)
+        lv["broken"] = "플레이어가 없어 분석하지 못함"
+        lv["startHp"] = None
+        lv["hub"] = False
+        lv["metrics"] = {
+            "shortest": None, "states": 0, "dead": 0, "fallen": 0, "alive": 0, "locks": 0,
+            "required": [], "clearTiers": [], "cocoonKillers": [],
+            "cocoons": sum(1 for e in raw["entities"] if e["obj_type"] == "cocoon"),
+            "boxes": sum(1 for e in raw["entities"] if e["obj_type"] == "stone"),
+            "goblins": sum(1 for e in raw["entities"] if e["obj_type"] == "goblin"),
+        }
+        return lv
     lv["startHp"] = sim.Game(raw).initial()[2]   # 시작 칸의 가시/칠리/쿠키가 스폰 때 적용된 값
     if is_hub:
         _, text = quiet(hub.analyze, path)

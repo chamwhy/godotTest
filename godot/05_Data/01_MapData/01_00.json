@@ -28,6 +28,11 @@
 			"ch": 3
 		},
 		{
+			"x": 1,
+			"y": 7,
+			"obj_type": "hubExit"
+		},
+		{
 			"x": 2,
 			"y": 7,
 			"obj_type": "worldPortal",
