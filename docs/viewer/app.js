@@ -15,7 +15,8 @@
   const EMO = ["평온", "화남", "격노"];
   const emoOf = (hp) => (hp >= 3 ? 0 : hp === 2 ? 1 : 2);   // 최대 체력 3: 3 평온 / 2 화남 / 1 격노
   const ARROW = { U: "↑", D: "↓", L: "←", R: "→" };
-  const shortestText = (m) => (m.shortest == null ? "클리어 불가" : `최단 ${m.shortest}수`);
+  const shortestText = (m) => (m.shortest == null ? (m.capped ? "최단 못 찾음" : "클리어 불가") : `최단 ${m.shortest}수`);
+  const capText = (m) => `${Math.round(m.capped / 10000)}만 개 넘음`;
   const PLATE_TILE = 2;   // tile_map 값: 0 구멍, 1 바닥, 2 발판 바닥
   const plateCount = (lv) => lv.tiles.reduce((n, row) => n + row.filter((v) => v === PLATE_TILE).length, 0);
 
@@ -209,6 +210,7 @@
     }
     if (lv.broken) return `⚠ ${lv.broken}`;
     const m = lv.metrics;
+    if (m.capped) return `${shortestText(m)} · 상태 ${capText(m)} (분석 생략)`;
     const pct = m.alive ? Math.round((100 * m.locks) / m.alive) : 0;
     return `${shortestText(m)} · 소프트락 ${pct}% · ${m.required.filter((t) => t !== "평온").join("·") || "평온"}`;
   }
@@ -266,10 +268,10 @@
       const parts = [["고치", m.cocoons], ["발판", plates], ["돌", m.boxes], ["고블린", m.goblins]].filter(([, n]) => n);
       info.append(h("div", { class: "stats" },
         stat("최단 수", m.shortest == null ? (lv.broken ? "—" : "클리어 불가") : m.shortest + "수"),
-        stat("탐색 상태", m.states + "개", "도달 가능한 모든 상태 수"),
-        stat("소프트락", `${pct}% (${m.locks}/${m.alive})`, "살아 있지만 이미 클리어가 불가능한 상태 비율"),
-        stat("사망 · 낙하", `${m.dead} · ${m.fallen}`),
-        stat("필수 감정", m.required.join(" · ") || "없음", "이 감정을 금지하면 클리어 불가"),
+        stat("탐색 상태", m.capped ? capText(m) : m.states + "개", "도달 가능한 모든 상태 수"),
+        stat("소프트락", m.capped ? "분석 생략" : `${pct}% (${m.locks}/${m.alive})`, "살아 있지만 이미 클리어가 불가능한 상태 비율"),
+        stat("사망 · 낙하", m.capped ? "분석 생략" : `${m.dead} · ${m.fallen}`),
+        stat("필수 감정", m.capped ? "분석 생략" : (m.required.join(" · ") || "없음"), "이 감정을 금지하면 클리어 불가"),
         parts.length ? stat(parts.map(([k]) => k).join(" · "), parts.map(([, n]) => n).join(" · "))
                      : stat("고치 · 돌", "0 · 0")));
     }

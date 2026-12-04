@@ -18,6 +18,7 @@ import re
 import shutil
 import subprocess
 import sys
+from collections import deque
 from datetime import datetime, timezone
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -392,6 +393,30 @@ def cocoon_killers(path):
     return killers
 
 
+## 상태공간 분석(사망·소프트락·필수 감정·고치 판정)은 도달 가능한 상태를 전부 들고 있어야 한다.
+## 상태가 이보다 많은 맵은 메모리가 터지므로(02_03에서 OOM) 최단 해답만 구하고 나머지는 건너뛴다.
+STATE_CAP = 300_000
+
+
+def reach_count(raw, cap):
+    """도달 가능한 상태 수. cap을 넘으면 None."""
+    g = sim.Game(raw)
+    s = g.initial()
+    seen, q = {s}, deque([s])
+    while q:
+        c = q.popleft()
+        if c[3] or c[4] or c[5]:
+            continue
+        for k in "UDLR":
+            n = g.step(c, k)
+            if n is not None and n not in seen:
+                if len(seen) >= cap:
+                    return None
+                seen.add(n)
+                q.append(n)
+    return len(seen)
+
+
 def build_level(key):
     path = level_path(key)
     raw = sim.load(path)
@@ -438,6 +463,16 @@ def build_level(key):
         return lv
     keys, _ = quiet(sim.solve, path, verbose=False)
     lv["solution"] = "".join(keys or [])
+    if reach_count(raw, STATE_CAP) is None:
+        lv["metrics"] = {
+            "shortest": len(keys) if keys else None, "states": None, "capped": STATE_CAP,
+            "dead": None, "fallen": None, "alive": 0, "locks": 0, "required": [], "clearTiers": [],
+            "cocoonKillers": [],
+            "cocoons": sum(1 for e in raw["entities"] if e["obj_type"] == "cocoon"),
+            "boxes": sum(1 for e in raw["entities"] if e["obj_type"] == "stone"),
+            "goblins": sum(1 for e in raw["entities"] if e["obj_type"] == "goblin"),
+        }
+        return lv
     a, _ = quiet(analyze.analyze, path, quiet=True)
     (locks, alive), _ = quiet(deadend.analyze, path)
     killers = cocoon_killers(path)
