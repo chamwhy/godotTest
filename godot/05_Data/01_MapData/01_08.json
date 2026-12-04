@@ -1,73 +1,30 @@
 {
 	"world": 1,
 	"stage": 8,
-	"map_name": "heal",
+	"map_name": "pepper",
 	"tile_size_x": 256,
 	"tile_size_y": 256,
 	"map_width": 6,
-	"map_height": 6,
-	"zoom": 0.6,
+	"map_height": 4,
+	"zoom": 0.8,
 	"padding": 2,
 	"tile_map": [
-		[1, 1, 1, 1, 0, 0],
-		[0, 1, 1, 0, 0, 0],
-		[1, 1, 0, 1, 1, 1],
-		[0, 1, 1, 1, 1, 1],
 		[1, 1, 1, 1, 1, 1],
 		[1, 1, 1, 1, 1, 1],
+		[1, 1, 1, 1, 1, 1],
+		[1, 1, 1, 1, 1, 0]
 	],
 	"entities": [
-		{
-			"x": 0,
-			"y": 4,
-			"obj_type": "player",
-			"mh": 3,
-			"ch": 3
-		},
-		{
-			"x": 0,
-			"y": 4,
-			"obj_type": "trap",
-			"atk": 3
-		},
-		{
-			"x": 1,
-			"y": 1,
-			"obj_type": "trap",
-			"atk": 3
-		},
-		{
-			"x": 1,
-			"y": 4,
-			"obj_type": "wall"
-		},
-		{
-			"x": 3,
-			"y": 4,
-			"obj_type": "wall"
-		},
-		{
-			"x": 4,
-			"y": 3,
-			"obj_type": "wall"
-		},
-		{
-			"x": 2,
-			"y": 2,
-			"obj_type": "obstacle",
-			"ma": 1
-		},
-		{
-			"x": 4,
-			"y": 2,
-			"obj_type": "cookie"
-		},
-		{
-			"x": 2,
-			"y": 1,
-			"obj_type": "clear",
-			"to_w": 1,
-			"to_s": 0
-		}
+		{"x": 0, "y": 2, "obj_type": "chili"},
+		{"x": 4, "y": 2, "obj_type": "chili"},
+		{"x": 5, "y": 2, "obj_type": "chili"},
+		{"x": 4, "y": 0, "obj_type": "wall"},
+		{"x": 5, "y": 0, "obj_type": "wall"},
+		{"x": 4, "y": 1, "obj_type": "wall"},
+		{"x": 3, "y": 2, "obj_type": "wall"},
+		{"x": 1, "y": 3, "obj_type": "wall"},
+		{"x": 4, "y": 3, "obj_type": "obstacle", "ma": 2},
+		{"x": 0, "y": 0, "obj_type": "cookie"},
+		{"x": 5, "y": 1, "obj_type": "clear", "to_w": 1, "to_s": 0}
 	]
 }
