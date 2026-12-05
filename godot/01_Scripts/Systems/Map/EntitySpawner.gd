@@ -66,7 +66,7 @@ static func _surround_of(rows: Array, y: int, x: int) -> Array:
 # 바닥 개체(가시·칠리)가 먼저다. 그 위에 스폰되는 개체가 진입 판정을 받는다.
 # 고치는 클리어 포탈보다 먼저여야 포탈이 잠김 여부를 안다 (StageContext).
 # 발판은 개체가 아니라 바닥 속성(tile_map 값 2)이라 타일과 함께 가장 먼저 깔린다.
-const RANK := {"trap": 0, "chili": 0, "wall": 1, "obstacle": 1, "cookie": 2, "cocoon": 3, "worldPortal": 10, "hubExit": 10, "clear": 11, "stone": 20, "goblin": 50, "player": 90}
+const RANK := {"trap": 0, "chili": 0, "wall": 1, "obstacle": 1, "cookie": 2, "cocoon": 3, "worldPortal": 10, "hubExit": 10, "worldUnlock": 10, "text": 60, "clear": 11, "stone": 20, "goblin": 50, "player": 90}
 
 static func _spawn_entities(data: MapData, parent: Node2D) -> void:
 	

@@ -25,7 +25,7 @@ from collections import deque
 
 DIRS = {"U": (0, -1), "D": (0, 1), "L": (-1, 0), "R": (1, 0)}
 # EntitySpawner.RANK
-RANK = {"trap": 0, "chili": 0, "wall": 1, "hubExit": 10, "obstacle": 1, "cookie": 2, "cocoon": 3,
+RANK = {"trap": 0, "chili": 0, "wall": 1, "hubExit": 10, "worldUnlock": 10, "text": 60, "obstacle": 1, "cookie": 2, "cocoon": 3,
         "worldPortal": 10, "clear": 11, "stone": 20, "goblin": 50, "player": 90}
 BLOCKING = {"wall", "obstacle", "cocoon", "stone", "goblin"}
 PLATE_TILE = 2   # tile_map 값: 0 구멍, 1 바닥, 2 발판 바닥
@@ -165,7 +165,7 @@ class Ctx:
         if (self.px, self.py) == (x, y) and not self.dead and not self.fallen:
             return True
         for e in self.g.ents:
-            if e.id in self.removed or e.type in ("trap", "clear", "player"):
+            if e.id in self.removed or e.type in ("trap", "clear", "player", "text"):
                 continue
             if self.pos_of(e) == (x, y):
                 return True

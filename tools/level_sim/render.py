@@ -7,6 +7,8 @@ LEGEND = {
     "clear":    ("🚩",  "목표 포탈 — **멈춰야** 발동. 누에고치가 남았거나 발판이 안 눌렸으면 비활성"),
     "portal":   ("🔵",  "월드 포탈 (숫자 = 가는 스테이지, 숫자 없음 = 월드 출구)"),
     "hubExit":  ("🚪",  "월드 허브 출구 — 길게 눌러 0-0으로"),
+    "unlock":   ("🔑",  "다음 월드 열쇠 — 밟으면 그 월드가 열리고 0-0으로"),
+    "text":     ("🔤",  "맵 글자 (장식, 규칙과 무관)"),
     "stone":    ("🪨",  "돌 — 내 공격력만큼 날아가고, 날아간 거리만큼 힘이 줄어든다"),
     "gobP":     ("👺",  "고블린(순찰) — 막는다. 매 턴 바라보는 방향으로 1칸, 막히면 방향만 뒤집고 쉼. 1 맞으면 죽음"),
     "gobC":     ("😈",  "고블린(추적) — 막는다. 매 턴 플레이어 쪽으로 1칸(먼 축 우선, 동률이면 가로). 1 맞으면 죽음"),
@@ -42,6 +44,10 @@ def _top_symbol(ents, is_floor):
         return LEGEND["clear"][0], "clear"
     if find("hubExit"):
         return LEGEND["hubExit"][0], "hubExit"
+    if find("worldUnlock"):
+        return LEGEND["unlock"][0], "unlock"
+    if find("text"):
+        return LEGEND["text"][0], "text"
     if (e := find("worldPortal")):
         n = e.get("num", e.get("to_s", ""))
         return LEGEND["portal"][0] + (str(n) if n else ""), "portal"

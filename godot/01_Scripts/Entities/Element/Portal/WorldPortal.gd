@@ -9,6 +9,8 @@ class_name WorldPortal
 #@export var hitable: bool = true
 var num := 1
 var cleared := false
+## 아직 안 열린 월드로 가는 포탈. 밟아도 안 들어가고 어둡게 보인다 (StageManager.is_world_unlocked)
+var locked := false
 #endregion
 
 
@@ -20,6 +22,7 @@ func apply_data(data: Dictionary) -> void:
 		cur_position
 	)
 	cleared = StageManager.is_cleared(to_world, to_stage)
+	locked = to_stage == 0 and not StageManager.is_world_unlocked(to_world)
 	update_sprite()
 
 
@@ -30,14 +33,17 @@ func hold_hint() -> String:
 
 func update_sprite() -> void:
 	number_sprite.texture = number_textures[num]
-	if cleared:
+	number_sprite.modulate.a = 0.45 if locked else 1.0
+	if locked:
+		animSprite2D.modulate = Color(0.42, 0.42, 0.42)
+	elif cleared:
 		animSprite2D.modulate = Color("a5b3a1ff")
 	else:
 		animSprite2D.modulate = Color("#8dc977")
 
 func _connect_check_pos():
 	GridManager.element_settled.connect(func (pos: Position, elm: Element, tick: int):
-		if not cleared:
+		if not cleared and not locked:
 			_check_pos(pos, elm, tick)
 	)
 	GridManager.element_interacted.connect(func (pos: Position, elm: Element, tick: int):

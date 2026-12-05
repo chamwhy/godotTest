@@ -14,6 +14,8 @@
 [ext_resource type="PackedScene" uid="uid://bvaussy657i4r" path="res://04_Scenes/Entities/obstacle.tscn" id="11_obstc"]
 [ext_resource type="PackedScene" uid="uid://bsrgrsrdh6kkt" path="res://04_Scenes/Entities/chili.tscn" id="12_chili"]
 [ext_resource type="PackedScene" path="res://04_Scenes/Entities/hub_exit.tscn" id="13_hubexit"]
+[ext_resource type="PackedScene" path="res://04_Scenes/Entities/world_unlock.tscn" id="14_unlock"]
+[ext_resource type="PackedScene" path="res://04_Scenes/Entities/map_text.tscn" id="15_maptext"]
 
 [resource]
 script = ExtResource("1_8ssbv")
@@ -27,9 +29,11 @@ entityScenes = Dictionary[String, PackedScene]({
 "obstacle": ExtResource("11_obstc"),
 "player": ExtResource("2_77qpq"),
 "stone": ExtResource("6_dpfcg"),
+"text": ExtResource("15_maptext"),
 "tile": ExtResource("3_2mgts"),
 "trap": ExtResource("4_bgbi1"),
 "wall": ExtResource("1_lhdmw"),
-"worldPortal": ExtResource("7_dpfcg")
+"worldPortal": ExtResource("7_dpfcg"),
+"worldUnlock": ExtResource("14_unlock")
 })
 metadata/_custom_type_script = "uid://dgnyiuyqkgp26"

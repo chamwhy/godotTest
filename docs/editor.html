@@ -114,7 +114,8 @@ select:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .chip.t-floor{background:var(--tile-floor); color:var(--muted); border:1px solid var(--line)}
 .chip.t-hole{background:var(--tile-hole); color:var(--tile-hole-fg)}
 .chip.t-plate{background:var(--c-plate)}
-.chip.e-hubExit,.ent.e-hubExit{background:var(--c-portal)}
+.chip.e-hubExit,.ent.e-hubExit,.chip.e-worldUnlock,.ent.e-worldUnlock{background:var(--c-portal)}
+.chip.e-text,.ent.e-text{background:var(--c-wall)}
 .chip.t-erase{background:var(--surface-2); color:var(--muted); border:1px dashed var(--line)}
 .chip.t-select{background:var(--surface-2); color:var(--fg); border:1px solid var(--line)}
 .chip.e-player{background:var(--c-player)} .chip.e-clear{background:var(--c-clear)}
@@ -390,7 +391,7 @@ const PRESETS = (() => {
 // def가 null이면 "값이 있을 때만 쓴다"는 뜻이다.
 // RANK는 EntitySpawner.RANK와 같아야 한다 (스폰 순서 = 시작 칸 상호작용 순서).
 // ─────────────────────────────────────────────────────────────
-const RANK = {trap:0, chili:0, wall:1, obstacle:1, cookie:2, cocoon:3, worldPortal:10, hubExit:10, clear:11, stone:20, goblin:50, player:90};
+const RANK = {trap:0, chili:0, wall:1, obstacle:1, cookie:2, cocoon:3, worldPortal:10, hubExit:10, worldUnlock:10, text:60, clear:11, stone:20, goblin:50, player:90};
 
 const SPEC = {
   player:      {nm:'플레이어', g:'P', key:'1', fields:[
@@ -405,6 +406,11 @@ const SPEC = {
                   {k:'num',  t:'num', def:null, lb:'표시 숫자',
                    hint:'비우면 가는 스테이지 번호를 쓴다. to_s가 0이면 숫자 없는 월드 출구가 된다'}]},
   hubExit:     {nm:'허브 출구', g:'⇡', key:'e', fields:[]},
+  worldUnlock: {nm:'다음 월드 열쇠', g:'⚿', key:'k', fields:[
+                  {k:'world', t:'num', def:2, lb:'여는 월드'}]},
+  text:        {nm:'맵 글자', g:'T', key:'t', fields:[
+                  {k:'text', t:'str', def:'coming soon', lb:'글자'},
+                  {k:'size', t:'num', def:140, omit:1, lb:'크기(px)'}]},
   wall:        {nm:'벽', g:'▦', key:'4', fields:[]},
   obstacle:    {nm:'장애물', g:'▣', key:'5', fields:[
                   {k:'ma', t:'num', def:1, lb:'부수는 공격력', hint:'1 = 항아리, 2 = 기둥'}]},
@@ -424,7 +430,7 @@ const SPEC = {
                    optLb:{U:'↑ 위', D:'↓ 아래', L:'← 왼쪽', R:'→ 오른쪽'}, onlyIf:e => e.move !== 'chase'},
                   {k:'atk',  t:'num', def:1, omit:1, lb:'피해량'}]},
 };
-const ORDER = ['player','clear','worldPortal','hubExit','wall','obstacle','trap','chili','cookie','cocoon','stone','goblin'];
+const ORDER = ['player','clear','worldPortal','hubExit','worldUnlock','text','wall','obstacle','trap','chili','cookie','cocoon','stone','goblin'];
 const PLATE_TILE = 2;   // tile_map 값: 0 구멍, 1 바닥, 2 발판 바닥 (발판은 개체가 아니라 바닥의 속성)
 const plateCount = () => S.tiles.reduce((n, row) => n + row.filter(v => v === PLATE_TILE).length, 0);
 
@@ -728,6 +734,10 @@ function renderInspector(){
       }
       input.value = e[fd.k] ?? fd.def;
       input.addEventListener('change', () => { e[fd.k] = input.value; render(); });
+    } else if(fd.t === 'str'){
+      input = document.createElement('input'); input.type = 'text'; input.id = id;
+      input.value = e[fd.k] ?? fd.def;
+      input.addEventListener('change', () => { e[fd.k] = input.value; render(); });
     } else {
       input = document.createElement('input'); input.type = 'number'; input.id = id;
       input.value = (e[fd.k] === undefined || e[fd.k] === null) ? '' : e[fd.k];
@@ -771,7 +781,8 @@ function renderChecks(){
   const wps = S.ents.filter(e => e.obj_type === 'worldPortal');
   if(S.meta.stage === 0){
     if(wps.length) add('ok', `허브 맵 — 월드 포탈 ${wps.length}개`);
-    else add('warn', '스테이지 0(허브)인데 월드 포탈이 없다');
+    else if(S.ents.some(e => e.obj_type === 'hubExit')) add('ok', '허브 맵 — 포탈 없이 출구만 있다 (준비 중 월드)');
+    else add('warn', '스테이지 0(허브)인데 월드 포탈도 출구도 없다');
   } else {
     if(clears.length === 1) add('ok', '목표 포탈 1개');
     else add('bad', clears.length === 0 ? '목표 포탈이 없다' : `목표 포탈이 ${clears.length}개다`);

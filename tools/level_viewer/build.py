@@ -27,7 +27,8 @@ GODOT = os.path.join(ROOT, "godot")
 MAPS = os.path.join(GODOT, "05_Data", "01_MapData")
 LEGACY = {"v1_": os.path.join(MAPS, "legacy", "world2_v1"),
           "v2_": os.path.join(MAPS, "legacy", "world2_v2"),
-          "v3_": os.path.join(MAPS, "legacy", "world2_v3")}
+          "v3_": os.path.join(MAPS, "legacy", "world2_v3"),
+          "w3_": os.path.join(MAPS, "legacy", "world3_v1")}
 OUT = os.path.join(ROOT, "docs", "viewer")
 
 sys.path.insert(0, os.path.join(ROOT, "tools", "level_sim"))
@@ -176,6 +177,9 @@ OBJECT_INFO = {
     "hubExit": {"name": "월드 허브 출구", "art": "임시 — 코드로 그린 동그라미 + 위 화살표", "frames": [],
                 "code": "HubExit — 밟아도 아무 일 없음. 위에서 길게 누르면 0-0으로, 0-0에서는 그 월드 포탈 위에 선다",
                 "warn": "전용 그림이 없다. hub_exit.tscn 의 AnimatedSprite2D 에 그림을 넣으면 임시 그림은 안 그려진다."},
+    "worldUnlock": {"name": "다음 월드 열쇠", "art": "임시 — 코드로 그린 열쇠 (이미 열렸으면 회색)", "frames": [],
+                    "code": "WorldUnlock — 밟으면(멈추면) world 월드를 열고 0-0으로, 방금 열린 월드 포탈 위에 선다. 3월드에는 없다",
+                    "warn": "전용 그림이 없다. world_unlock.tscn 의 AnimatedSprite2D 에 그림을 넣으면 임시 그림은 안 그려진다."},
     "goblin": {"name": "고블린 (3월드 · 움직이는 적)", "art": "임시 — 누에고치 그림에 색만 입힘 (순찰 연두 / 추적 붉은색)",
                "frames": [("sprite_frames", "누에고치 프레임 재사용 (플레이스홀더) — modulate 로 종류 구분")],
                "code": "Goblin._apply_kind_look — patrol 이면 순찰 색, chase 면 추적 색. 플레이어 1행동마다 1칸",
@@ -187,7 +191,7 @@ OBJECT_INFO = {
              "code": "Tile.update_tile_sprites — 시계방향 3비트 코드로 8종 중 선택"},
 }
 OBJECT_ORDER = ["tile", "player", "trap", "chili", "cookie", "wall", "obstacle", "cocoon", "stone", "plate", "goblin",
-                "clear", "worldPortal", "hubExit"]
+                "clear", "worldPortal", "hubExit", "worldUnlock"]
 
 COMMON_SFX_NOTE = "모든 개체 공통(Element): 맞을 때 hit-1 · 막힐 때 parry · 떨어질 때 falling"
 
@@ -423,7 +427,7 @@ def build_level(key):
     ents = []
     for i, e in enumerate(raw["entities"]):
         d = {"id": i, "t": e["obj_type"], "x": e.get("x", 0), "y": e.get("y", 0)}
-        for k in ("atk", "ma", "heal", "to_w", "to_s", "num", "mh", "ch", "move", "dir"):
+        for k in ("atk", "ma", "heal", "to_w", "to_s", "num", "mh", "ch", "move", "dir", "world", "text", "size"):
             if k in e:
                 d[k] = e[k]
         ents.append(d)
@@ -434,7 +438,8 @@ def build_level(key):
         "tiles": raw["tile_map"], "ents": ents, "desc": DESC.get(key, {}),
         "legacy": key[:3] in LEGACY,
     }
-    is_hub = any(e["obj_type"] == "worldPortal" for e in raw["entities"])
+    # 스테이지 0은 포탈이 없어도 허브다 (3-0 "coming soon"처럼 출구만 있는 허브)
+    is_hub = raw.get("stage") == 0 or any(e["obj_type"] == "worldPortal" for e in raw["entities"])
     lv["hub"] = is_hub
     if not any(e["obj_type"] == "player" for e in raw["entities"]):
         # 만드는 중인 맵 — 그림은 보여 주되 분석은 건너뛴다(시뮬레이터는 플레이어가 있어야 돈다)
@@ -456,9 +461,15 @@ def build_level(key):
         missing = []
         for e in raw["entities"]:
             if e["obj_type"] == "worldPortal":
-                f = os.path.join(MAPS, "%02d_%02d.json" % (e.get("to_w", 0), e.get("to_s", 0)))
-                if not os.path.exists(f):
-                    missing.append({"x": e["x"], "y": e["y"], "file": os.path.basename(f)})
+                name = "%02d_%02d" % (e.get("to_w", 0), e.get("to_s", 0))
+                if key[:3] in LEGACY:
+                    # 레거시 허브는 같은 레거시 폴더의 스테이지를 가리킨다
+                    d = LEGACY[key[:3]]
+                    ok = any(f.startswith(name + "_") for f in os.listdir(d))
+                else:
+                    ok = os.path.exists(os.path.join(MAPS, name + ".json"))
+                if not ok:
+                    missing.append({"x": e["x"], "y": e["y"], "file": name + ".json"})
         lv["missing"] = missing
         return lv
     keys, _ = quiet(sim.solve, path, verbose=False)

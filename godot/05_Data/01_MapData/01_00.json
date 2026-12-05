@@ -107,9 +107,8 @@
 		{
 			"x": 6,
 			"y": 2,
-			"obj_type": "worldPortal",
-			"to_w": 2,
-			"to_s": 0
+			"obj_type": "worldUnlock",
+			"world": 2
 		},
 		
 		

@@ -10,7 +10,7 @@
   const T = 256;                         // 원본 타일 픽셀
   const PAD = 0.1;                       // 맵 둘레 여백 (타일 단위)
   const SIZES = [["작게", 18], ["보통", 30], ["크게", 46]];
-  const RANK = { trap: 0, chili: 0, wall: 1, obstacle: 1, cookie: 2, cocoon: 3, worldPortal: 10, hubExit: 10, clear: 11, stone: 20, goblin: 50, player: 90 };
+  const RANK = { trap: 0, chili: 0, wall: 1, obstacle: 1, cookie: 2, cocoon: 3, worldPortal: 10, hubExit: 10, worldUnlock: 10, text: 60, clear: 11, stone: 20, goblin: 50, player: 90 };
   const GOB_TINT = Object.assign({ patrol: "#c0e080", chase: "#e08080" }, D.draw.goblinTint || {});   // Goblin._apply_kind_look
   const EMO = ["평온", "화남", "격노"];
   const emoOf = (hp) => (hp >= 3 ? 0 : hp === 2 ? 1 : 2);   // 최대 체력 3: 3 평온 / 2 화남 / 1 격노
@@ -86,6 +86,19 @@
     ctx.lineWidth = 10 * k; ctx.lineCap = "round"; ctx.lineJoin = "round";
     ctx.beginPath(); ctx.moveTo(cx, cy + 40 * k); ctx.lineTo(cx, cy - 36 * k);
     ctx.moveTo(cx - 28 * k, cy - 8 * k); ctx.lineTo(cx, cy - 38 * k); ctx.lineTo(cx + 28 * k, cy - 8 * k); ctx.stroke();
+    ctx.restore();
+  }
+
+  // 다음 월드 열쇠 — 게임의 임시 그림(WorldUnlock._draw)과 같은 열쇠
+  function keyMark(ctx, X, Y) {
+    const cx = X + T / 2, cy = Y + T / 2, k = T / 256;
+    ctx.save();
+    ctx.fillStyle = "#fadb73"; ctx.strokeStyle = "#1a1a1a"; ctx.lineWidth = 9 * k; ctx.lineJoin = "round";
+    ctx.beginPath(); ctx.arc(cx - 38 * k, cy, 34 * k, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#1a1a1a"; ctx.beginPath(); ctx.arc(cx - 38 * k, cy, 11 * k, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#fadb73"; ctx.beginPath(); ctx.rect(cx - 6 * k, cy - 11 * k, 76 * k, 22 * k); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx + 48 * k, cy + 11 * k); ctx.lineTo(cx + 48 * k, cy + 34 * k);
+    ctx.moveTo(cx + 66 * k, cy + 11 * k); ctx.lineTo(cx + 66 * k, cy + 28 * k); ctx.stroke();
     ctx.restore();
   }
 
@@ -168,6 +181,13 @@
           break;
         }
         case "hubExit": exitMark(ctx, X, Y); break;
+        case "worldUnlock": keyMark(ctx, X, Y); break;
+        case "text": {
+          ctx.fillStyle = "#292626"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+          ctx.font = `${e.size || 140}px "Just Me Again Down Here", "Comic Sans MS", cursive`;
+          ctx.fillText(e.text || "", X + T / 2, Y + T / 2);
+          break;
+        }
         case "player": img = first(D.draw.player[emoOf(lv.startHp ?? e.ch ?? 3)]); break;
       }
       if (img) ctx.drawImage(IMG[img], X, Y, T, T);
@@ -395,6 +415,7 @@
       pic((x) => plateMark(x, 0, 0), "발판 바닥 (위에 무게가 있으면 눌림, 전부 눌려야 목표가 켜짐)"),
       portal("월드 포탈 (허브, 숫자 = 스테이지)"),
       pic((x) => exitMark(x, 0, 0), "허브 출구 (길게 눌러 0-0으로)"),
+      pic((x) => keyMark(x, 0, 0), "다음 월드 열쇠 (밟으면 열리고 0-0으로)"),
       it(null, "회색 = 구멍"));
   }
 
