@@ -1,0 +1,9 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://01_Scripts/Entities/Element/WorldUnlock/WorldUnlock.gd" id="1_unlock"]
+
+[node name="WorldUnlock" type="Node2D"]
+script = ExtResource("1_unlock")
+hitable = false
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]

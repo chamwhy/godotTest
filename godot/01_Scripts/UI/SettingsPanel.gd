@@ -198,8 +198,8 @@ func _go_home() -> void:
 	# close()를 먼저 끝내야 paused가 풀린다. await 없이 로드하면 일시정지 상태로 스폰된다.
 	await close()
 	# TODO: home sfx
-	# 메인 허브(0-0)가 아니라 지금 플레이 중인 월드의 허브로 돌아간다.
-	StageDirector.load_stage(StageContext.world, 0)
+	# 가장 위 메인 허브(0-0)로 간다. 0-0에서는 지금 있던 월드의 포탈 위에 선다.
+	StageDirector.load_top_hub(StageContext.world)
 
 
 func _reset() -> void:

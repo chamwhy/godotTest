@@ -60,7 +60,7 @@ GODOT=/path/to/Godot_v4.7 tools/level_sim/engine_replay/run.sh 02_01 02_09 # 일
 ```
 .  바닥          _  구멍
 W  벽(불괴)      j  장애물 항아리(ma=1)   V  장애물 기둥(ma=2)
-C  누에고치      S  돌          O  발판
+C  누에고치      S  돌          O  발판 바닥(tile_map 2 — 개체 아님, 위에 놓을 개체는 extra: 줄로)
 P  플레이어      E  클리어 포탈   H  쿠키(+1)
 1-3 가시(atk=숫자)                c  칠리(항상 -1)
 ^ v < >  고블린(순찰) — 글자가 바라보는 방향이 초기 진행 방향

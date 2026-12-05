@@ -30,7 +30,9 @@ const BGM_FADE_IN := 0.60
 const BGM_FADE_OUT := 0.50
 const BGM_PAUSE_FADE := 0.25
 
-const SFX_POOL_SIZE := 16
+## 한 턴에 이동·공격·피격·파괴·발판음이 겹치고, 입장·클리어·사망처럼 3초짜리 소리도 있다.
+## 모자라면 재생 중인 소리를 빼앗아 끊게 되므로 넉넉히 둔다.
+const SFX_POOL_SIZE := 24
 ## 같은 SFX가 이 프레임 수 안에 다시 요청되면 무시한다.
 ## 한 턴에 돌 3개가 동시에 착지해도 볼륨이 3배로 터지지 않게 하는 장치.
 const SFX_DEDUP_FRAMES := 2
@@ -79,6 +81,7 @@ var _fade_elapsed := 0.0
 
 var _sfx_pool: Array[AudioStreamPlayer] = []
 var _sfx_cursor := 0
+var _sfx_started_ms := {}   ## AudioStreamPlayer -> 재생 시작 시각. 빼앗을 때 가장 오래된 것을 고른다
 var _sfx_last_frame := {}
 
 var _duck_gain := 1.0    ## 현재 덕킹 게인 (1.0 = 원상태)
@@ -337,6 +340,7 @@ func play_sfx(key: String, opts: Dictionary = {}) -> void:
 
 	var variants: Array = _sfx[key]
 	var player := _take_sfx_player()
+	_sfx_started_ms[player] = Time.get_ticks_msec()
 	player.stream = variants[randi() % variants.size()]
 	player.volume_db = float(opts.get("volume_db", 0.0))
 
@@ -368,10 +372,13 @@ func _take_sfx_player() -> AudioStreamPlayer:
 		if not _sfx_pool[idx].playing:
 			_sfx_cursor = (idx + 1) % n
 			return _sfx_pool[idx]
-	# 전부 사용 중이면 가장 오래된 것을 뺏는다
-	var p := _sfx_pool[_sfx_cursor]
-	_sfx_cursor = (_sfx_cursor + 1) % n
-	return p
+	# 전부 사용 중이면 가장 먼저 시작한(= 끝에 가장 가까운) 것을 뺏는다.
+	# 예전엔 순번(커서)으로 골라서 막 시작한 긴 소리(입장·클리어)가 끊길 수 있었다.
+	var oldest := _sfx_pool[0]
+	for p in _sfx_pool:
+		if int(_sfx_started_ms.get(p, 0)) < int(_sfx_started_ms.get(oldest, 0)):
+			oldest = p
+	return oldest
 #endregion
 
 
@@ -403,6 +410,10 @@ func _scan_bgm() -> void:
 		var stream := load(path) as AudioStream
 		if stream == null:
 			continue
+		# 임포트 설정의 Loop가 꺼져 있으면 곡 끝에서 멈췄다가 finished → play()로
+		# 처음부터 다시 틀어서 한 틈 끊긴다. 임포트 설정과 무관하게 여기서 켠다.
+		if "loop" in stream:
+			stream.loop = true
 		_tracks[path.get_file().get_basename()] = stream
 
 

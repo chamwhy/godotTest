@@ -17,6 +17,7 @@
 	],
 	"entities": [
 		{"x": 0, "y": 0, "obj_type": "player", "mh": 3, "ch": 3},
+		{"x": 0, "y": 0, "obj_type": "hubExit"},
 
 		{"x": 1, "y": 0, "obj_type": "worldPortal", "to_w": 2, "to_s": 1},
 		{"x": 2, "y": 0, "obj_type": "worldPortal", "to_w": 2, "to_s": 2},
@@ -35,7 +36,7 @@
 		{"x": 1, "y": 3, "obj_type": "wall"},
 		{"x": 2, "y": 3, "obj_type": "wall"},
 		{"x": 3, "y": 3, "obj_type": "wall"},
-		{"x": 1, "y": 4, "obj_type": "wall"},
+		{"x": 1, "y": 4, "obj_type": "worldUnlock", "world": 3},
 		{"x": 2, "y": 4, "obj_type": "wall"},
 		{"x": 3, "y": 4, "obj_type": "wall"},
 	]

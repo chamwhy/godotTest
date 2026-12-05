@@ -25,10 +25,14 @@ func apply_data(data: Dictionary) -> void:
 
 
 func on_hit(atk_data: AtkData) -> bool:
+	var dir: Position = cur_position.subtract(atk_data.from).normalized()
+	# 방향이 없는 "맞음"은 가시·칠리가 자기 칸에 들어온 돌에게 주는 것이다(from = 돌이 선 칸).
+	# 돌은 그 힘으로 움직이지 않고, 힘(move_speed·atk_pow)도 바꾸지 않는다.
+	# 예전엔 값을 먼저 덮어써서, 굴러가는 도중에 가시를 밟으면 Unit.action2가 이동 뒤에 읽는
+	# atk_pow가 민 힘 대신 가시 개수가 됐다 — 힘 1로 민 돌이 가시 3 위에 멈추면 앞 칸을 힘 2로 쳤다.
+	if dir.is_zero() or not dir.is_straight():
+		return true
 	move_speed = atk_data.dmg
 	atk_pow = atk_data.dmg
-
-	var dir: Position = cur_position.subtract(atk_data.from).normalized()
-	if not dir.is_zero() and dir.is_straight():
-		action_dir(dir, atk_data.tick)
+	action_dir(dir, atk_data.tick)
 	return true

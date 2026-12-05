@@ -1,3 +1,7 @@
+tile_map (바닥)
+	- 0 = 구멍(타일 없음), 1 = 바닥, 2 = 발판 바닥
+	- 발판은 개체가 아니라 바닥의 속성이다. 그래서 그 칸 위에 가시·칠리·돌 등을 같이 놓을 수 있다.
+
 player
 	- mh <int>: max hp
 	- ch <int>: cur hp
@@ -15,6 +19,22 @@ worldPortal
 	- to_w <int>: 밟을 시 이동할 world값
 	- to_s <int>: 밟을 시 이동할 stage값
 	- num <int>: 보여줄 숫자값
+hubExit (월드 허브 출구)
+	- 추가 속성 없음. 월드 허브(1-0, 2-0, …)의 시작 칸에 둔다.
+	- 위에 서서 길게 누르면(상호작용) 가장 위 메인 허브(0-0)로 나간다. 밟기만 해서는 아무 일도 없다.
+	- 0-0에서는 그 월드의 포탈 위에 선다. 막지 않고 맞지도 않는다.
+	{"x": 0, "y": 0, "obj_type": "hubExit"}
+worldUnlock (다음 월드 열쇠)
+	- world <int>: 여는 월드 (생략하면 지금 월드 + 1)
+	- 월드 허브에 둔다(보통 마지막 포탈 뒤). 밟아서 멈추면 그 월드가 열리고 0-0으로 가서
+	  방금 열린 월드의 포탈 위에 선다. 막지 않고 맞지도 않는다. 마지막 월드(지금은 3)에는 두지 않는다.
+	- 열리기 전의 0-0 월드 포탈은 어둡게 잠겨 있고 밟아도 들어가지 않는다. 1월드는 처음부터 열려 있다.
+	{"x": 6, "y": 2, "obj_type": "worldUnlock", "world": 2}
+text (맵 글자)
+	- text <string>: 쓸 글자
+	- size <int>: 글자 크기(px, 기본 140)
+	- 그 칸 가운데에 글자를 그린다. 격자에 들어가지 않는 장식이라 막지도, 발판을 누르지도 않는다.
+	{"x": 3, "y": 2, "obj_type": "text", "text": "coming soon", "size": 140}
 clear
 	- to_w <int>: 밟을 시 이동할 world값
 	- to_s <int>: 밟을 시 이동할 stage값
@@ -22,27 +42,29 @@ stone (돌)
 	- 추가 속성 없음. 맞은 힘만큼 굴러간다. 부서지지 않고, 구멍에 멈추면 떨어진다.
 cookie (쿠키)
 	- heal <int>: 회복량(기본 1). 밟으면 먹고 사라진다(일회용). 돌이 밟아도 사라진다.
-plate (발판)
-	- 추가 속성 없음.
-	- 막는 개체(플레이어·돌·고블린·고치·벽·장애물)가 그 위에서 "멈춰" 있으면 눌린다.
-	  지나가기만 하면 안 눌린다. 무게가 떠나면 바로 떼진다.
-	- 스테이지의 모든 plate가 눌려 있어야(그리고 cocoon이 전부 깨져야) clear 포탈이 활성화된다.
-	  떼지면 포탈은 다시 꺼진다.
+발판 (tile_map 값 2 — 개체 아님)
+	- 그 칸 위에 "무게"가 있으면 눌린다(초록). 없으면 회색.
+	  무게 = 칸 위의 개체 중 가시(trap)가 아닌 것. 플레이어·돌·고블린·벽·항아리·기둥·고치·칠리·쿠키.
+	  클리어 포탈(실타래)은 켜져 있을 때만 무게다. 죽거나 떨어진 유닛은 무게가 아니다.
+	- 무언가 그 칸에서 "멈췄을 때"와 "나갔을 때" 판정한다. 격노가 지나가기만 하면 안 눌린다.
+	- 스테이지의 모든 발판이 눌려 있어야(그리고 cocoon이 전부 깨져야) clear 포탈이 활성화된다.
+	  떼지면 포탈은 다시 꺼진다. 실타래 밑의 발판은 잠금 조건에서 빠지고 실타래가 켜지면 같이 켜진다.
+	- 예전의 "plate" 개체는 없어졌다. 옛 맵 JSON의 plate 개체는 이 값으로 옮겼다.
 
 cocoon (누에고치)
 	- (추가 속성 없음)
 	- is_block = true. 벽처럼 막는다.
 	- 1 이상의 피해를 받으면 즉시 파괴된다. (0이면 튕김)
-	- 스테이지 내 모든 cocoon을 파괴해야(그리고 plate가 전부 눌려야) clear 포탈이 활성화된다.
+	- 스테이지 내 모든 cocoon을 파괴해야(그리고 발판이 전부 눌려야) clear 포탈이 활성화된다.
 	  하나라도 남아 있으면 포탈은 반투명(알파 0.5)이고 밟아도 발동하지 않는다.
-	- cocoon도 plate도 없는 스테이지는 clear 포탈이 처음부터 활성이다.
+	- cocoon도 발판도 없는 스테이지는 clear 포탈이 처음부터 활성이다.
 
 # 참고: 스폰 순서 (EntitySpawner.RANK)
-#   trap·chili·plate 0 -> wall·obstacle 1 -> cookie 2 -> cocoon 3 -> worldPortal 10
+#   (타일·발판 바닥) -> trap·chili 0 -> wall·obstacle 1 -> cookie 2 -> cocoon 3 -> worldPortal 10
 #   -> clear 11 -> stone 20 -> goblin 50 -> player 90
 #   player가 마지막이라, 시작 칸에 trap/chili/cookie가 있으면 그 효과가 적용된다.
-#   cocoon·plate가 clear보다 먼저라, 포탈이 생성 시점에 게이트 여부를 알 수 있다.
-#   (plate의 눌림은 그 위의 돌 등이 다 스폰된 뒤에 맞춘다)
+#   cocoon이 clear보다 먼저라, 포탈이 생성 시점에 게이트 여부를 알 수 있다.
+#   (발판의 눌림은 그 위의 돌 등이 다 스폰된 뒤에 맞춘다)
 
 # 참고: worldPortal의 num
 #   number_textures[0] == null 이므로 num이 0이면 숫자가 표시되지 않는다.
@@ -58,5 +80,5 @@ cocoon (누에고치)
 #   dir  : "U"/"D"/"L"/"R" — patrol 전용 초기 방향 (기본 "R")
 #   atk  : 플레이어를 때릴 때의 피해량 (기본 1)
 #
-# 스폰 순서(EntitySpawner.RANK): trap·chili·plate 0 < wall·obstacle 1 < cookie 2
+# 스폰 순서(EntitySpawner.RANK): trap·chili 0 < wall·obstacle 1 < cookie 2
 #   < cocoon 3 < worldPortal 10 < clear 11 < stone 20 < goblin 50 < player 90

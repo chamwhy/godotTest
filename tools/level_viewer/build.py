@@ -18,6 +18,7 @@ import re
 import shutil
 import subprocess
 import sys
+from collections import deque
 from datetime import datetime, timezone
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -26,7 +27,8 @@ GODOT = os.path.join(ROOT, "godot")
 MAPS = os.path.join(GODOT, "05_Data", "01_MapData")
 LEGACY = {"v1_": os.path.join(MAPS, "legacy", "world2_v1"),
           "v2_": os.path.join(MAPS, "legacy", "world2_v2"),
-          "v3_": os.path.join(MAPS, "legacy", "world2_v3")}
+          "v3_": os.path.join(MAPS, "legacy", "world2_v3"),
+          "w3_": os.path.join(MAPS, "legacy", "world3_v1")}
 OUT = os.path.join(ROOT, "docs", "viewer")
 
 sys.path.insert(0, os.path.join(ROOT, "tools", "level_sim"))
@@ -162,9 +164,9 @@ OBJECT_INFO = {
                 "code": "Stone.on_hit — 맞은 힘만큼 날아가고, 날아간 거리만큼 힘이 준다"},
     "cookie": {"name": "쿠키", "art": "쿠키 그림(Cookie)", "frames": [("sprite_frames", "쿠키 — 3프레임")],
                "code": "Cookie — 체력 +heal. 들어온 개체가 무엇이든 소멸 (효과는 on_heal 이 있을 때만)"},
-    "plate": {"name": "발판", "art": "임시 — 코드로 그린 사각형 (눌리면 어둡게 가라앉음)", "frames": [],
-              "code": "Plate — 막는 개체가 멈춰 있으면 눌림. 전부 눌려야(고치도 전멸해야) 목표 포탈이 켜짐",
-              "warn": "전용 그림이 없다. Plate._draw 의 임시 사각형을 쓴다."},
+    "plate": {"name": "발판 (바닥 속성, tile_map 2)", "art": "임시 — 코드로 그린 둥근 사각형 패드 (안 눌림 회색 → 눌림 초록, 부드럽게 바뀜)", "frames": [],
+              "code": "Tile 발판 — 가시 아닌 무게(플레이어·돌·벽·항아리·칠리·쿠키·켜진 실타래 등)가 멈춰 있으면 눌림. 전부 눌려야(고치도 전멸해야) 목표 포탈이 켜짐",
+              "warn": "전용 그림이 없다. tile.tscn 의 plate_pad_texture 에 그림을 넣으면 임시 패드 대신 쓰인다."},
     "clear": {"name": "목표 포탈 (실타래)", "art": "초록 실타래(wool)", "frames": [("sprite_frames", "실타래 — 3프레임")],
               "code": "ClearPortal — 누에고치가 남았거나 발판이 안 눌렸으면 알파 0.5(꺼짐), 조건이 맞으면 1.0",
               "warn": "활성화 효과음이 없다(QA R-2)."},
@@ -172,6 +174,12 @@ OBJECT_INFO = {
                     "frames": [("sprite_frames", "포탈 배경 — 3프레임 (안 깬 곳 #8dc977, 깬 곳 #a5b3a1 틴트)"),
                                ("number_textures", "숫자 n_1~n_15 (num 0 = 숫자 없음 → 월드 출구 표시)")],
                     "code": "WorldPortal.update_sprite"},
+    "hubExit": {"name": "월드 허브 출구", "art": "임시 — 코드로 그린 동그라미 + 위 화살표", "frames": [],
+                "code": "HubExit — 밟아도 아무 일 없음. 위에서 길게 누르면 0-0으로, 0-0에서는 그 월드 포탈 위에 선다",
+                "warn": "전용 그림이 없다. hub_exit.tscn 의 AnimatedSprite2D 에 그림을 넣으면 임시 그림은 안 그려진다."},
+    "worldUnlock": {"name": "다음 월드 열쇠", "art": "임시 — 코드로 그린 열쇠 (이미 열렸으면 회색)", "frames": [],
+                    "code": "WorldUnlock — 밟으면(멈추면) world 월드를 열고 0-0으로, 방금 열린 월드 포탈 위에 선다. 3월드에는 없다",
+                    "warn": "전용 그림이 없다. world_unlock.tscn 의 AnimatedSprite2D 에 그림을 넣으면 임시 그림은 안 그려진다."},
     "goblin": {"name": "고블린 (3월드 · 움직이는 적)", "art": "임시 — 누에고치 그림에 색만 입힘 (순찰 연두 / 추적 붉은색)",
                "frames": [("sprite_frames", "누에고치 프레임 재사용 (플레이스홀더) — modulate 로 종류 구분")],
                "code": "Goblin._apply_kind_look — patrol 이면 순찰 색, chase 면 추적 색. 플레이어 1행동마다 1칸",
@@ -183,7 +191,7 @@ OBJECT_INFO = {
              "code": "Tile.update_tile_sprites — 시계방향 3비트 코드로 8종 중 선택"},
 }
 OBJECT_ORDER = ["tile", "player", "trap", "chili", "cookie", "wall", "obstacle", "cocoon", "stone", "plate", "goblin",
-                "clear", "worldPortal"]
+                "clear", "worldPortal", "hubExit", "worldUnlock"]
 
 COMMON_SFX_NOTE = "모든 개체 공통(Element): 맞을 때 hit-1 · 막힐 때 parry · 떨어질 때 falling"
 
@@ -209,7 +217,8 @@ def build_objects():
     scenes = entity_scenes()
     objects, used_png = [], set()
     for typ in OBJECT_ORDER:
-        scene = scenes[typ]
+        # 발판은 개체가 아니라 바닥의 속성이라 자기 씬이 없다 — 타일 씬(Tiles.gd)에 있다
+        scene = scenes[typ] if typ in scenes else scenes["tile"]
         ext, sections, _ = parse_godot_file(scene)
         info = OBJECT_INFO[typ]
         script = None
@@ -388,13 +397,37 @@ def cocoon_killers(path):
     return killers
 
 
+## 상태공간 분석(사망·소프트락·필수 감정·고치 판정)은 도달 가능한 상태를 전부 들고 있어야 한다.
+## 상태가 이보다 많은 맵은 메모리가 터지므로(02_03에서 OOM) 최단 해답만 구하고 나머지는 건너뛴다.
+STATE_CAP = 300_000
+
+
+def reach_count(raw, cap):
+    """도달 가능한 상태 수. cap을 넘으면 None."""
+    g = sim.Game(raw)
+    s = g.initial()
+    seen, q = {s}, deque([s])
+    while q:
+        c = q.popleft()
+        if c[3] or c[4] or c[5]:
+            continue
+        for k in "UDLR":
+            n = g.step(c, k)
+            if n is not None and n not in seen:
+                if len(seen) >= cap:
+                    return None
+                seen.add(n)
+                q.append(n)
+    return len(seen)
+
+
 def build_level(key):
     path = level_path(key)
     raw = sim.load(path)
     ents = []
     for i, e in enumerate(raw["entities"]):
         d = {"id": i, "t": e["obj_type"], "x": e.get("x", 0), "y": e.get("y", 0)}
-        for k in ("atk", "ma", "heal", "to_w", "to_s", "num", "mh", "ch", "move", "dir"):
+        for k in ("atk", "ma", "heal", "to_w", "to_s", "num", "mh", "ch", "move", "dir", "world", "text", "size"):
             if k in e:
                 d[k] = e[k]
         ents.append(d)
@@ -405,8 +438,22 @@ def build_level(key):
         "tiles": raw["tile_map"], "ents": ents, "desc": DESC.get(key, {}),
         "legacy": key[:3] in LEGACY,
     }
-    is_hub = any(e["obj_type"] == "worldPortal" for e in raw["entities"])
+    # 스테이지 0은 포탈이 없어도 허브다 (3-0 "coming soon"처럼 출구만 있는 허브)
+    is_hub = raw.get("stage") == 0 or any(e["obj_type"] == "worldPortal" for e in raw["entities"])
     lv["hub"] = is_hub
+    if not any(e["obj_type"] == "player" for e in raw["entities"]):
+        # 만드는 중인 맵 — 그림은 보여 주되 분석은 건너뛴다(시뮬레이터는 플레이어가 있어야 돈다)
+        lv["broken"] = "플레이어가 없어 분석하지 못함"
+        lv["startHp"] = None
+        lv["hub"] = False
+        lv["metrics"] = {
+            "shortest": None, "states": 0, "dead": 0, "fallen": 0, "alive": 0, "locks": 0,
+            "required": [], "clearTiers": [], "cocoonKillers": [],
+            "cocoons": sum(1 for e in raw["entities"] if e["obj_type"] == "cocoon"),
+            "boxes": sum(1 for e in raw["entities"] if e["obj_type"] == "stone"),
+            "goblins": sum(1 for e in raw["entities"] if e["obj_type"] == "goblin"),
+        }
+        return lv
     lv["startHp"] = sim.Game(raw).initial()[2]   # 시작 칸의 가시/칠리/쿠키가 스폰 때 적용된 값
     if is_hub:
         _, text = quiet(hub.analyze, path)
@@ -414,13 +461,29 @@ def build_level(key):
         missing = []
         for e in raw["entities"]:
             if e["obj_type"] == "worldPortal":
-                f = os.path.join(MAPS, "%02d_%02d.json" % (e.get("to_w", 0), e.get("to_s", 0)))
-                if not os.path.exists(f):
-                    missing.append({"x": e["x"], "y": e["y"], "file": os.path.basename(f)})
+                name = "%02d_%02d" % (e.get("to_w", 0), e.get("to_s", 0))
+                if key[:3] in LEGACY:
+                    # 레거시 허브는 같은 레거시 폴더의 스테이지를 가리킨다
+                    d = LEGACY[key[:3]]
+                    ok = any(f.startswith(name + "_") for f in os.listdir(d))
+                else:
+                    ok = os.path.exists(os.path.join(MAPS, name + ".json"))
+                if not ok:
+                    missing.append({"x": e["x"], "y": e["y"], "file": name + ".json"})
         lv["missing"] = missing
         return lv
     keys, _ = quiet(sim.solve, path, verbose=False)
     lv["solution"] = "".join(keys or [])
+    if reach_count(raw, STATE_CAP) is None:
+        lv["metrics"] = {
+            "shortest": len(keys) if keys else None, "states": None, "capped": STATE_CAP,
+            "dead": None, "fallen": None, "alive": 0, "locks": 0, "required": [], "clearTiers": [],
+            "cocoonKillers": [],
+            "cocoons": sum(1 for e in raw["entities"] if e["obj_type"] == "cocoon"),
+            "boxes": sum(1 for e in raw["entities"] if e["obj_type"] == "stone"),
+            "goblins": sum(1 for e in raw["entities"] if e["obj_type"] == "goblin"),
+        }
+        return lv
     a, _ = quiet(analyze.analyze, path, quiet=True)
     (locks, alive), _ = quiet(deadend.analyze, path)
     killers = cocoon_killers(path)

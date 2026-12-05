@@ -6,7 +6,7 @@ bsk 게임 규칙 시뮬레이터 — GDScript 로직 1:1 이식 (origin/main �
   Player._set_hp (감정 → 이동력/공격력)
   Trap._check_pos, Chili._check_pos / on_hit, Cookie._check_pos
   Wall.on_hit, Obstacle.on_hit, Cocoon.on_hit, Stone.on_hit
-  Plate (멈춘 무게가 있으면 눌림)
+  Tile 발판(tile_map 값 2): 가시 아닌 무게가 있으면 눌림, 실타래 밑 발판은 잠금에서 제외
   GridManager.can_pass / has_tile / map_size_in(padding 포함) / enter / step / settle
   StageContext.is_gated / refresh_gate, ClearPortal.active
   EntitySpawner.RANK (스폰 순서 → 스폰 시점 entered 발동)
@@ -25,9 +25,10 @@ from collections import deque
 
 DIRS = {"U": (0, -1), "D": (0, 1), "L": (-1, 0), "R": (1, 0)}
 # EntitySpawner.RANK
-RANK = {"trap": 0, "chili": 0, "plate": 0, "wall": 1, "obstacle": 1, "cookie": 2, "cocoon": 3,
+RANK = {"trap": 0, "chili": 0, "wall": 1, "hubExit": 10, "worldUnlock": 10, "text": 60, "obstacle": 1, "cookie": 2, "cocoon": 3,
         "worldPortal": 10, "clear": 11, "stone": 20, "goblin": 50, "player": 90}
 BLOCKING = {"wall", "obstacle", "cocoon", "stone", "goblin"}
+PLATE_TILE = 2   # tile_map 값: 0 구멍, 1 바닥, 2 발판 바닥
 # 칠리(Chili.DAMAGE)
 CHILI_DAMAGE = 1
 
@@ -75,8 +76,10 @@ class Game:
         self.player = next(e for e in self.ents if e.type == "player")
         self.max_hp = self.player.d.get("mh", 1)
         self.cocoon_ids = [e.id for e in self.ents if e.type == "cocoon"]
-        self.plates = [(e.x, e.y) for e in self.ents if e.type == "plate"]
+        # 발판은 바닥의 속성 (Tile.ID_PLATE = 2)
+        self.plates = [(x, y) for y, row in enumerate(self.tiles) for x, v in enumerate(row) if v == PLATE_TILE]
         self.has_clear = any(e.type == "clear" for e in self.ents)
+        self.clear_pos = next(((e.x, e.y) for e in self.ents if e.type == "clear"), None)
         self.goblin_ids = [e.id for e in self.ents if e.type == "goblin"]
 
     def has_tile(self, x, y):
@@ -149,17 +152,20 @@ class Ctx:
         return 2 if self.hp <= 1 else 1
 
     # ── 클리어 게이트 (StageContext): 누에고치 전멸 + 발판 전부 눌림
+    # 실타래 밑 발판은 잠금 계산에서 뺀다(StageContext._plate_satisfied) — 실타래가 켜져야
+    # 눌리는 발판을 조건에 넣으면 서로를 기다려 영원히 안 켜진다.
     def portal_active(self):
         return all(cid in self.removed for cid in self.g.cocoon_ids) \
-            and all(self.plate_pressed(x, y) for x, y in self.g.plates)
+            and all(self.plate_pressed(x, y) for x, y in self.g.plates if (x, y) != self.g.clear_pos)
 
-    ## 발판 위에 멈춰 있는 막는 개체가 있는가 (Plate.has_weight).
+    ## 발판 칸에 무게가 있는가 (Tile.plate_has_weight, 실타래 제외).
+    ## 무게 = 가시가 아닌 개체 — 플레이어·돌·고블린·벽·장애물·고치·칠리·쿠키·포탈 등.
     ## 지나가는 중인 개체는 이 검사가 불리는 순간(정착·파괴 직후)엔 이미 다른 칸에 있다.
     def plate_pressed(self, x, y):
         if (self.px, self.py) == (x, y) and not self.dead and not self.fallen:
             return True
         for e in self.g.ents:
-            if e.id in self.removed or e.type not in BLOCKING:
+            if e.id in self.removed or e.type in ("trap", "clear", "player", "text"):
                 continue
             if self.pos_of(e) == (x, y):
                 return True
@@ -237,7 +243,7 @@ class Ctx:
 
     # ── element_settled (포탈)
     def on_settle(self, who, x, y):
-        # 발판 위에 멈췄다 → 게이트가 열렸을 수 있다 (Plate._on_cell_event)
+        # 발판 위에 멈췄다 → 게이트가 열렸을 수 있다 (Tile._on_plate_cell_event)
         if (x, y) in self.g.plates:
             self._gate_check()
         # Portal._check_pos는 플레이어만 발동시킨다 (돌/고블린은 밟아도 무반응)

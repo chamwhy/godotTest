@@ -10,13 +10,13 @@
 	"padding": 2,
 	"tile_map": [
 		[1, 1, 1, 1, 1, 1, 1],
-		[1, 1, 1, 1, 1, 1, 0],
+		[1, 1, 1, 1, 1, 2, 0],
 		[1, 1, 1, 1, 1, 1, 1],
 		[1, 1, 1, 1, 1, 1, 1],
-		[1, 1, 1, 1, 1, 1, 1],
+		[1, 1, 1, 1, 1, 2, 1],
 		[1, 1, 1, 1, 1, 1, 1],
 		[0, 0, 0, 1, 1, 1, 1],
-		[1, 1, 0, 1, 1, 1, 1],
+		[1, 1, 0, 2, 1, 1, 1],
 	],
 	"entities": [
 		{"x": 0, "y": 0, "obj_type": "wall"},
@@ -27,7 +27,6 @@
 		{"x": 1, "y": 1, "obj_type": "cookie"},
 		{"x": 2, "y": 1, "obj_type": "wall"},
 		{"x": 4, "y": 1, "obj_type": "stone"},
-		{"x": 5, "y": 1, "obj_type": "plate"},
 		{"x": 0, "y": 2, "obj_type": "wall"},
 		{"x": 2, "y": 2, "obj_type": "wall"},
 		{"x": 4, "y": 2, "obj_type": "wall"},
@@ -44,13 +43,11 @@
 		{"x": 2, "y": 4, "obj_type": "stone"},
 		{"x": 3, "y": 4, "obj_type": "stone"},
 		{"x": 4, "y": 4, "obj_type": "obstacle", "ma": 2},
-		{"x": 5, "y": 4, "obj_type": "plate"},
 		{"x": 0, "y": 5, "obj_type": "player", "mh": 3},
 		{"x": 6, "y": 5, "obj_type": "trap", "atk": 2},
 		{"x": 5, "y": 6, "obj_type": "chili"},
 		{"x": 0, "y": 7, "obj_type": "clear", "to_w": 2, "to_s": 0},
 		{"x": 1, "y": 7, "obj_type": "stone"},
-		{"x": 3, "y": 7, "obj_type": "plate"},
 		{"x": 4, "y": 7, "obj_type": "wall"},
 	]
 }

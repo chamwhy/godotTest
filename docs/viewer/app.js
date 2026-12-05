@@ -10,11 +10,15 @@
   const T = 256;                         // 원본 타일 픽셀
   const PAD = 0.1;                       // 맵 둘레 여백 (타일 단위)
   const SIZES = [["작게", 18], ["보통", 30], ["크게", 46]];
-  const RANK = { trap: 0, chili: 0, plate: 0, wall: 1, obstacle: 1, cookie: 2, cocoon: 3, worldPortal: 10, clear: 11, stone: 20, goblin: 50, player: 90 };
+  const RANK = { trap: 0, chili: 0, wall: 1, obstacle: 1, cookie: 2, cocoon: 3, worldPortal: 10, hubExit: 10, worldUnlock: 10, text: 60, clear: 11, stone: 20, goblin: 50, player: 90 };
   const GOB_TINT = Object.assign({ patrol: "#c0e080", chase: "#e08080" }, D.draw.goblinTint || {});   // Goblin._apply_kind_look
   const EMO = ["평온", "화남", "격노"];
   const emoOf = (hp) => (hp >= 3 ? 0 : hp === 2 ? 1 : 2);   // 최대 체력 3: 3 평온 / 2 화남 / 1 격노
   const ARROW = { U: "↑", D: "↓", L: "←", R: "→" };
+  const shortestText = (m) => (m.shortest == null ? (m.capped ? "최단 못 찾음" : "클리어 불가") : `최단 ${m.shortest}수`);
+  const capText = (m) => `${Math.round(m.capped / 10000)}만 개 넘음`;
+  const PLATE_TILE = 2;   // tile_map 값: 0 구멍, 1 바닥, 2 발판 바닥
+  const plateCount = (lv) => lv.tiles.reduce((n, row) => n + row.filter((v) => v === PLATE_TILE).length, 0);
 
   let cell = window.innerWidth < 600 ? 22 : 30;   // 시트의 한 칸 크기(px) — 모든 맵 동일 축척
   let showGrid = false;
@@ -63,12 +67,38 @@
   }
 
   // 고블린 표시 — 게임 화면에는 없는 뷰어 전용 표식. 순찰 = 바라보는 방향 화살표, 추적 = 과녁
-  // 발판 — 전용 그림이 없어 게임의 임시 그림(Plate._draw)과 같은 사각형을 그린다
+  // 발판 — 바닥의 속성(tile_map 값 2). 전용 그림이 없어 게임의 임시 패드
+  // (Tile.PlatePadPlaceholder: 바닥보다 작은 둥근 사각형, 안 눌림 = 회색)와 같은 모양을 그린다
   function plateMark(ctx, X, Y) {
-    const s = T * 150 / 256, r = T * 18 / 256;
+    const s = T * 212 / 256, r = T * 40 / 256;
     ctx.save();
-    ctx.lineWidth = T * 6 / 256; ctx.strokeStyle = "#1a1a1a"; ctx.fillStyle = "#dbd6c7";
+    ctx.lineWidth = T * 6 / 256; ctx.strokeStyle = "rgba(130,130,124,.9)"; ctx.fillStyle = "rgba(168,168,158,.8)";
     ctx.beginPath(); ctx.roundRect(X + (T - s) / 2, Y + (T - s) / 2, s, s, r); ctx.fill(); ctx.stroke();
+    ctx.restore();
+  }
+
+  // 월드 허브 출구 — 게임의 임시 그림(HubExit._draw)과 같은 동그라미 + 위 화살표
+  function exitMark(ctx, X, Y) {
+    const cx = X + T / 2, cy = Y + T / 2, k = T / 256;
+    ctx.save();
+    ctx.fillStyle = "rgba(245,242,235,.95)"; ctx.strokeStyle = "#1a1a1a"; ctx.lineWidth = 8 * k;
+    ctx.beginPath(); ctx.arc(cx, cy, 78 * k, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.lineWidth = 10 * k; ctx.lineCap = "round"; ctx.lineJoin = "round";
+    ctx.beginPath(); ctx.moveTo(cx, cy + 40 * k); ctx.lineTo(cx, cy - 36 * k);
+    ctx.moveTo(cx - 28 * k, cy - 8 * k); ctx.lineTo(cx, cy - 38 * k); ctx.lineTo(cx + 28 * k, cy - 8 * k); ctx.stroke();
+    ctx.restore();
+  }
+
+  // 다음 월드 열쇠 — 게임의 임시 그림(WorldUnlock._draw)과 같은 열쇠
+  function keyMark(ctx, X, Y) {
+    const cx = X + T / 2, cy = Y + T / 2, k = T / 256;
+    ctx.save();
+    ctx.fillStyle = "#fadb73"; ctx.strokeStyle = "#1a1a1a"; ctx.lineWidth = 9 * k; ctx.lineJoin = "round";
+    ctx.beginPath(); ctx.arc(cx - 38 * k, cy, 34 * k, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#1a1a1a"; ctx.beginPath(); ctx.arc(cx - 38 * k, cy, 11 * k, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#fadb73"; ctx.beginPath(); ctx.rect(cx - 6 * k, cy - 11 * k, 76 * k, 22 * k); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx + 48 * k, cy + 11 * k); ctx.lineTo(cx + 48 * k, cy + 34 * k);
+    ctx.moveTo(cx + 66 * k, cy + 11 * k); ctx.lineTo(cx + 66 * k, cy + 28 * k); ctx.stroke();
     ctx.restore();
   }
 
@@ -118,10 +148,11 @@
       }
       const hs = hash(x, y, strHash(lv.key));
       if (hs % 100 < 50) ctx.drawImage(IMG[D.draw.dust[(hs >>> 8) % D.draw.dust.length]], X + T / 4, Y + T / 4, hT, hT);
+      if (lv.tiles[y][x] === PLATE_TILE) plateMark(ctx, X, Y);
     }
 
     // 개체 — y 다음 스폰 순서(EntitySpawner.RANK). 같은 칸에 여럿이면 순서대로 겹친다.
-    const gated = lv.ents.some((e) => e.t === "cocoon" || e.t === "plate");
+    const gated = lv.ents.some((e) => e.t === "cocoon") || plateCount(lv) > 0;
     const items = [...lv.ents].sort((p, q) => p.y - q.y || (RANK[p.t] ?? 99) - (RANK[q.t] ?? 99) || p.id - q.id);
     for (const e of items) {
       const X = e.x * T, Y = e.y * T;
@@ -133,7 +164,6 @@
         case "wall": img = first(D.draw.wall[hash(e.x, e.y, strHash(lv.key)) % D.draw.wall.length]); break;
         case "obstacle": img = first(D.draw.obstacle[Math.min(Math.max((e.ma || 1) - 1, 0), 1)]); break;
         case "cookie": img = first(D.draw.cookie); break;
-        case "plate": plateMark(ctx, X, Y); break;
         case "cocoon": img = first(D.draw.cocoon); break;
         case "stone": img = first(D.draw.stone); break;
         case "goblin": {
@@ -148,6 +178,14 @@
           if (bg) ctx.drawImage(tinted(bg, "#8dc977"), X, Y, T, T);
           const num = first(D.draw.numbers[e.num ?? e.to_s ?? 0]);
           if (num) ctx.drawImage(IMG[num], X, Y, T, T);
+          break;
+        }
+        case "hubExit": exitMark(ctx, X, Y); break;
+        case "worldUnlock": keyMark(ctx, X, Y); break;
+        case "text": {
+          ctx.fillStyle = "#292626"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+          ctx.font = `${e.size || 140}px "Just Me Again Down Here", "Comic Sans MS", cursive`;
+          ctx.fillText(e.text || "", X + T / 2, Y + T / 2);
           break;
         }
         case "player": img = first(D.draw.player[emoOf(lv.startHp ?? e.ch ?? 3)]); break;
@@ -190,9 +228,11 @@
       const n = lv.ents.filter((e) => e.t === "worldPortal").length;
       return `허브 · 포탈 ${n}개` + (lv.missing && lv.missing.length ? " · ⚠ 연결 파일 없음" : "");
     }
+    if (lv.broken) return `⚠ ${lv.broken}`;
     const m = lv.metrics;
+    if (m.capped) return `${shortestText(m)} · 상태 ${capText(m)} (분석 생략)`;
     const pct = m.alive ? Math.round((100 * m.locks) / m.alive) : 0;
-    return `최단 ${m.shortest}수 · 소프트락 ${pct}% · ${m.required.filter((t) => t !== "평온").join("·") || "평온"}`;
+    return `${shortestText(m)} · 소프트락 ${pct}% · ${m.required.filter((t) => t !== "평온").join("·") || "평온"}`;
   }
 
   function mapCard(lv) {
@@ -231,7 +271,8 @@
     curKey = key;
     const d = lv.desc || {};
     const badges = [h("span", { class: "badge" }, `${lv.w}×${lv.h}`)];
-    badges.push(h("span", { class: "badge" }, `시작 체력 ${lv.startHp} · ${EMO[emoOf(lv.startHp)]}`));
+    if (lv.startHp != null) badges.push(h("span", { class: "badge" }, `시작 체력 ${lv.startHp} · ${EMO[emoOf(lv.startHp)]}`));
+    if (lv.broken) badges.push(h("span", { class: "badge warn" }, lv.broken));
     if (lv.hub) badges.push(h("span", { class: "badge accent" }, "허브"));
     if (lv.legacy) badges.push(h("span", { class: "badge warn" }, "레거시 — 게임에서 로드 안 됨"));
 
@@ -243,14 +284,14 @@
       const m = lv.metrics;
       const pct = m.alive ? Math.round((100 * m.locks) / m.alive) : 0;
       // 판을 여는 조건(고치·발판)과 움직이는 것(돌·고블린) 중 이 맵에 있는 것만
-      const plates = lv.ents.filter((e) => e.t === "plate").length;
+      const plates = plateCount(lv);
       const parts = [["고치", m.cocoons], ["발판", plates], ["돌", m.boxes], ["고블린", m.goblins]].filter(([, n]) => n);
       info.append(h("div", { class: "stats" },
-        stat("최단 수", m.shortest + "수"),
-        stat("탐색 상태", m.states + "개", "도달 가능한 모든 상태 수"),
-        stat("소프트락", `${pct}% (${m.locks}/${m.alive})`, "살아 있지만 이미 클리어가 불가능한 상태 비율"),
-        stat("사망 · 낙하", `${m.dead} · ${m.fallen}`),
-        stat("필수 감정", m.required.join(" · ") || "없음", "이 감정을 금지하면 클리어 불가"),
+        stat("최단 수", m.shortest == null ? (lv.broken ? "—" : "클리어 불가") : m.shortest + "수"),
+        stat("탐색 상태", m.capped ? capText(m) : m.states + "개", "도달 가능한 모든 상태 수"),
+        stat("소프트락", m.capped ? "분석 생략" : `${pct}% (${m.locks}/${m.alive})`, "살아 있지만 이미 클리어가 불가능한 상태 비율"),
+        stat("사망 · 낙하", m.capped ? "분석 생략" : `${m.dead} · ${m.fallen}`),
+        stat("필수 감정", m.capped ? "분석 생략" : (m.required.join(" · ") || "없음"), "이 감정을 금지하면 클리어 불가"),
         parts.length ? stat(parts.map(([k]) => k).join(" · "), parts.map(([, n]) => n).join(" · "))
                      : stat("고치 · 돌", "0 · 0")));
     }
@@ -371,8 +412,10 @@
       it(first(D.draw.wall[0]), "바위 = 벽 (파괴 불가)"),
       it(first(D.draw.obstacle[0]), "장애물: 항아리 (공격 1로 파괴)"),
       it(first(D.draw.obstacle[1]), "장애물: 기둥 (공격 2로 파괴)"),
-      pic((x) => plateMark(x, 0, 0), "발판 (전부 눌려야 목표가 켜짐)"),
+      pic((x) => plateMark(x, 0, 0), "발판 바닥 (위에 무게가 있으면 눌림, 전부 눌려야 목표가 켜짐)"),
       portal("월드 포탈 (허브, 숫자 = 스테이지)"),
+      pic((x) => exitMark(x, 0, 0), "허브 출구 (길게 눌러 0-0으로)"),
+      pic((x) => keyMark(x, 0, 0), "다음 월드 열쇠 (밟으면 열리고 0-0으로)"),
       it(null, "회색 = 구멍"));
   }
 

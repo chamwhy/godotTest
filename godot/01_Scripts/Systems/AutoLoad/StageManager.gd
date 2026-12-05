@@ -5,8 +5,12 @@ extends Node
 ## AutoLoad 순서: SaveManager 가 StageManager 보다 위에 있어야 한다.
 
 signal stage_cleared(world_id: int, stage_id: int)
+signal world_unlocked(world_id: int)
 
 const SECTION := "progress"
+## 처음부터 열려 있는 월드. 그다음 월드는 이전 월드 허브의 열쇠(WorldUnlock)를 밟아야 열린다.
+const FIRST_WORLD := 1
+const UNLOCK_KEY := "unlocked_worlds"
 const LEGACY_PATH := "user://stages.json"
 
 
@@ -56,6 +60,26 @@ func get_next_stage(world_id: int) -> int:
 	return n
 
 
+## 월드에 들어갈 수 있는가. 1월드는 처음부터 열려 있다.
+func is_world_unlocked(world_id: int) -> bool:
+	if world_id <= FIRST_WORLD:
+		return true
+	if world_id in _unlocked_worlds():
+		return true
+	# 이 기능 전부터 그 월드를 하던 세이브는 막지 않는다(이미 깬 스테이지가 있으면 열린 것으로 본다)
+	return get_cleared_count(world_id) > 0
+
+
+func unlock_world(world_id: int) -> void:
+	var list := _unlocked_worlds()
+	if world_id in list:
+		return
+	list.append(world_id)
+	list.sort()
+	SaveManager.set_value(SECTION, UNLOCK_KEY, list)
+	world_unlocked.emit(world_id)
+
+
 func reset_progress() -> void:
 	SaveManager.erase_section(SECTION)
 #endregion
@@ -64,6 +88,13 @@ func reset_progress() -> void:
 #region 내부
 func _key(world_id: int) -> String:
 	return "world_%d" % world_id
+
+
+func _unlocked_worlds() -> Array:
+	var stored: Variant = SaveManager.get_value(SECTION, UNLOCK_KEY, [])
+	if stored is Array:
+		return (stored as Array).duplicate()
+	return []
 
 
 ## 구버전 user://stages.json 을 한 번만 읽어와 새 형식으로 옮기고 삭제한다.

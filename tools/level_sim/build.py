@@ -17,7 +17,7 @@
 기호:
     .  바닥          _  구멍
     W  벽(불괴)      j  장애물 항아리(ma=1)   V  장애물 기둥(ma=2)
-    C  누에고치      S  돌          O  발판
+    C  누에고치      S  돌          O  발판 바닥(tile_map 2 — 개체 아님)
     P  플레이어      E  클리어 포탈   H  쿠키(+1)
     1-3 가시(atk=숫자)                c  칠리(항상 -1)
     ^ v < >  고블린(순찰) — 글자가 바라보는 방향이 초기 진행 방향
@@ -28,7 +28,7 @@ import json, sys, os
 SYM = {
     ".": None, "_": "HOLE",
     "W": ("wall", {}), "j": ("obstacle", {"ma": 1}), "V": ("obstacle", {"ma": 2}),
-    "C": ("cocoon", {}), "S": ("stone", {}), "O": ("plate", {}),
+    "C": ("cocoon", {}), "S": ("stone", {}), "O": "PLATE",
     "P": ("player", {}), "E": ("clear", {}), "H": ("cookie", {}),
     "c": ("chili", {}),
     "^": ("goblin", {"move": "patrol", "dir": "U"}),
@@ -81,6 +81,9 @@ def build(text):
             v = SYM[ch]
             if v == "HOLE":
                 trow.append(0)
+                continue
+            if v == "PLATE":
+                trow.append(2)          # 발판은 바닥의 속성. 위에 놓을 개체는 extra: 줄로
                 continue
             trow.append(1)
             if v is None:

@@ -94,6 +94,10 @@ func restore_states(record: TurnRecord) -> void:
 	# element_map은 복원된 state로부터 재구성
 	GridManager.rebuild_element_map()
 
+	# 발판은 바닥(타일)이라 스냅샷에 없다. 눌림은 칸 위 개체에서 나오는 값이므로
+	# 개체가 다 돌아온 지금 다시 계산한다.
+	StageContext.sync_plates_after_undo()
+
 
 # ─────────────────────────────────────────────
 # 시각 동기화 안전망
@@ -106,3 +110,4 @@ func sync_visuals(record: TurnRecord) -> void:
 		elm.modulate.a = elm.base_alpha
 		elm.position = Position.position_to_world(elm.cur_position)
 		elm.z_index = ZIndexer.calc(elm.cur_position.y, ZIndexer.ZID_ELEMENT)
+	StageContext.sync_plates_visual()

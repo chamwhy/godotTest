@@ -377,7 +377,7 @@ func _undo_anim_attack(tween: Tween, data: Dictionary) -> void:
 
 
 func _anim_died(tween: Tween, data: Dictionary) -> void:
-	AudioManager.set_bgm_paused(true)
+	# BGM을 멈추는 건 플레이어만 한다(Player._sync_bgm). 다른 유닛이 죽어서 곡이 서면 안 된다.
 	AudioManager.play_sfx("death")
 	EffectUtil.spawn_ghost(
 			get_tree(), 
@@ -385,7 +385,6 @@ func _anim_died(tween: Tween, data: Dictionary) -> void:
 	tween.tween_interval(0.0)
 
 func _undo_anim_died(tween: Tween, data: Dictionary) -> void:
-	AudioManager.set_bgm_paused(false)
 	tween.tween_interval(0.0)
 	
 #endregion
