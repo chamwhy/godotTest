@@ -5,7 +5,7 @@
 	"tile_size_x": 256,
 	"tile_size_y": 256,
 	"map_width": 5,
-	"map_height": 8,
+	"map_height": 9,
 	"zoom": 0.4,
 	"padding": 2,
 	"tile_map": [
@@ -35,7 +35,7 @@
 		{"x": 3, "y": 6, "obj_type": "wall"},
 		{"x": 1, "y": 7, "obj_type": "wall"},
 		{"x": 3, "y": 7, "obj_type": "wall"},
-		{"x": 4, "y": 4, "obj_type": "clear", "to_w": 1, "to_s": 0},
+		{"x": 4, "y": 4, "obj_type": "clear", "to_w": 2, "to_s": 0},
 		{"x": 2, "y": 1, "obj_type": "stone"},
 		{"x": 2, "y": 3, "obj_type": "stone"},
 		{"x": 2, "y": 4, "obj_type": "stone"},
