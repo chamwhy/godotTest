@@ -1,0 +1,22 @@
+[gd_resource type="SpriteFrames" format=3]
+
+[ext_resource type="Texture2D" uid="uid://wcpvepppi26d" path="res://03_Resources/UI/Title/cloud_1.png" id="1_cloud"]
+[ext_resource type="Texture2D" uid="uid://ddwy7syo27td6" path="res://03_Resources/UI/Title/cloud_2.png" id="2_cloud"]
+[ext_resource type="Texture2D" uid="uid://coxs10pubgdfo" path="res://03_Resources/UI/Title/cloud_3.png" id="3_cloud"]
+
+[resource]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("1_cloud")
+}, {
+"duration": 1.0,
+"texture": ExtResource("2_cloud")
+}, {
+"duration": 1.0,
+"texture": ExtResource("3_cloud")
+}],
+"loop": 1,
+"name": &"default",
+"speed": 5.0
+}]
