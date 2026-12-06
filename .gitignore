@@ -1,0 +1,3 @@
+# 웹 빌드 결과물 (tools/web/build.sh)
+/_site/
+/.web-cache/

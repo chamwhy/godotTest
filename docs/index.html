@@ -27,6 +27,26 @@
 .sitetabs a[aria-current="page"]{color:var(--ink,var(--fg,#1d1c1a)); border-bottom-color:#2f7d4f}
 .sitetabs a:focus-visible{outline:2px solid #2f7d4f; outline-offset:-3px; border-radius:3px}
 .sitetabs .mark{font-size:15px; line-height:1}
+/* 게임 플레이 — 탭 줄 오른쪽 끝의 큰 버튼. play/ 는 GitHub Actions가 빌드해 올린 웹판 게임이다. */
+.sitetabs a.play{
+  margin-left:auto; align-self:center; gap:8px;
+  padding:0 18px; height:38px; border:0; border-radius:19px;
+  background:#2f7d4f; color:#fff; font-size:15px; font-weight:700;
+  box-shadow:0 1px 0 rgba(0,0,0,.08), 0 3px 10px rgba(47,125,79,.28);
+}
+.sitetabs a.play:hover{background:#286b43; color:#fff}
+.sitetabs a.play:active{transform:translateY(1px)}
+.sitetabs a.play:focus-visible{outline:2px solid #2f7d4f; outline-offset:2px; border-radius:19px}
+.sitetabs a.play .tri{font-size:13px}
+/* 폰: 탭 둘 + 플레이 버튼이 한 줄에 들어가게 줄인다 */
+@media (max-width:520px){
+  .sitetabs-in{gap:0; padding-left:max(10px,env(safe-area-inset-left,0px)); padding-right:max(10px,env(safe-area-inset-right,0px))}
+  .sitetabs a{padding:11px 9px 9px; font-size:13.5px; gap:5px}
+  .sitetabs .mark{font-size:13px}
+  .sitetabs a.play{padding:0 14px; height:36px; font-size:14.5px; gap:6px}
+  .sitetabs a.play .long{display:none}
+}
+@media (max-width:360px){ .sitetabs .mark{display:none} }
 </style>
 </head>
 <body>
@@ -35,6 +55,7 @@
   <div class="sitetabs-in">
     <a href="index.html" aria-current="page"><span class="mark" aria-hidden="true">▦</span>전체 스테이지</a>
     <a href="editor.html"><span class="mark" aria-hidden="true">✎</span>레벨 에디터</a>
+    <a class="play" href="play/" title="웹판 게임을 연다 (처음 한 번은 약 15MB를 받는다)"><span class="tri" aria-hidden="true">▶</span><span><span class="long">게임 </span>플레이</span></a>
   </div>
 </nav>
 <header class="site-head">

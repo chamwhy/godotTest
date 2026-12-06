@@ -159,7 +159,13 @@ func flush_pending_map_change() -> void:
 		return
 	var mc: Dictionary = StageContext.take_pending_map_change()
 	LogUtil.write("StageDirector - 맵 전환: ", mc.world, "-", mc.stage)
-	
+
+	# 웹 "이 맵 플레이": 포탈을 타면 다른 스테이지 대신 같은 맵을 처음부터 다시 연다
+	if WebTestMap.active:
+		Notice.show_text("clear!", 1.6)
+		load_stage(mc.world, mc.stage)
+		return
+
 	if mc.get("out_of", false):
 		EntitySpawner.isFixplayerPos = true
 		EntitySpawner.fixed_playerPos_key = mc.get("out_of_w", 0) * StageContext.WORLD_ID_MULTIPLY \

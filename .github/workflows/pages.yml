@@ -1,0 +1,55 @@
+# 웹 빌드 · GitHub Pages
+#   푸시마다 Godot 웹판을 빌드해 본다(내보내기가 깨지면 여기서 빨갛게 뜬다).
+#   main 일 때만 docs/(레벨 시트·에디터) + play/(게임)을 GitHub Pages에 올린다.
+#   저장소 Settings → Pages → Source 를 "GitHub Actions" 로 한 번 바꿔 둬야 올라간다.
+#   빌드 내용은 tools/web/build.sh — 로컬에서도 같은 스크립트로 돈다.
+name: 웹 빌드 · GitHub Pages
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages-${{ github.ref }}
+  # main 배포는 도중에 끊지 않는다. 다른 브랜치는 새 푸시가 오면 이전 빌드를 멈춘다.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Godot·웹 템플릿 캐시
+        uses: actions/cache@v4
+        with:
+          path: |
+            .web-cache/Godot_v4.7-stable_linux.x86_64
+            ~/.local/share/godot/export_templates/4.7.stable
+          key: godot-4.7-stable-web-v1
+
+      - name: 웹 빌드
+        run: bash tools/web/build.sh
+
+      - name: 사이트 묶기
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: GitHub Pages에 올리기
+        id: deployment
+        uses: actions/deploy-pages@v4
