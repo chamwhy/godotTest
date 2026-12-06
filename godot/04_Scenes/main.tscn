@@ -58,20 +58,9 @@
 [ext_resource type="Script" path="res://01_Scripts/UI/HoldHint.gd" id="44_holdhint"]
 [ext_resource type="Script" uid="uid://ck8vm2qr7bnae" path="res://01_Scripts/UI/EmotionTint.gd" id="44_emtnt"]
 [ext_resource type="PackedScene" uid="uid://bn4xtg9ps6e1v" path="res://04_Scenes/ending.tscn" id="45_endng"]
-[ext_resource type="SpriteFrames" path="res://06_Animation/SpriteFrames/UI/cloud_frames.tres" id="t_cloudf"]
-[ext_resource type="Texture2D" uid="uid://wcpvepppi26d" path="res://03_Resources/UI/Title/cloud_1.png" id="t_cloud1"]
-[ext_resource type="Texture2D" uid="uid://wfvpkengp45g" path="res://03_Resources/UI/Title/grid.png" id="t_grid"]
 [ext_resource type="Texture2D" uid="uid://betjbhr82qu2n" path="res://03_Resources/UI/Title/shadow.png" id="t_shadow"]
-[ext_resource type="SpriteFrames" uid="uid://d30qcw8ut5gdv" path="res://06_Animation/SpriteFrames/Player/playerFrames-1.tres" id="t_playerf"]
-[ext_resource type="Texture2D" uid="uid://bnh4uvm8juf0m" path="res://03_Resources/Element/Unit/Player/player-1_1.png" id="t_player1"]
-[ext_resource type="SpriteFrames" uid="uid://dmomdfpw76uk1" path="res://06_Animation/SpriteFrames/Tile/Floor/floor-ul-open_frames.tres" id="t_ulf"]
-[ext_resource type="SpriteFrames" uid="uid://v4mmpju8fvoc" path="res://06_Animation/SpriteFrames/Tile/Floor/floor-ur-open_frames.tres" id="t_urf"]
-[ext_resource type="SpriteFrames" uid="uid://bhka1tc4w7db8" path="res://06_Animation/SpriteFrames/Tile/Floor/floor-dl-open_frames.tres" id="t_dlf"]
-[ext_resource type="SpriteFrames" uid="uid://dlblkmcmmcd2m" path="res://06_Animation/SpriteFrames/Tile/Floor/floor-dr-open_frames.tres" id="t_drf"]
-[ext_resource type="Texture2D" uid="uid://cqr0pg37babhq" path="res://03_Resources/Tile/Floor/floor-ul-open_1.png" id="t_ul1"]
-[ext_resource type="Texture2D" uid="uid://cxn8fababmnuk" path="res://03_Resources/Tile/Floor/floor-ur-open_1.png" id="t_ur1"]
-[ext_resource type="Texture2D" uid="uid://b8geyskb50wm7" path="res://03_Resources/Tile/Floor/floor-dl-open_1.png" id="t_dl1"]
-[ext_resource type="Texture2D" uid="uid://dpbjtorpfqq3y" path="res://03_Resources/Tile/Floor/floor-dr-open_1.png" id="t_dr1"]
+[ext_resource type="Texture2D" uid="uid://qd8dhsmya5ah" path="res://03_Resources/Bg/bg.png" id="t_bgpat"]
+[ext_resource type="Script" uid="uid://cnf2newj4h88u" path="res://01_Scripts/UI/TitleBoard.gd" id="t_board"]
 
 [sub_resource type="CompressedTexture2D" id="CompressedTexture2D_epy18"]
 
@@ -1286,16 +1275,16 @@ grow_vertical = 2
 texture_normal = ExtResource("2_6r57t")
 stretch_mode = 0
 
-[node name="Grid" type="TextureRect" parent="UI/StartMenu"]
+[node name="Pattern" type="TextureRect" parent="UI/StartMenu"]
+modulate = Color(1, 1, 1, 0.16)
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_top = -80.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-texture = ExtResource("t_grid")
+texture = ExtResource("t_bgpat")
 expand_mode = 1
 stretch_mode = 1
 
@@ -1314,25 +1303,13 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="Cloud" type="TextureRect" parent="UI/StartMenu/Hero"]
-layout_mode = 0
-offset_left = 95.0
-offset_top = 212.0
-offset_right = 1006.0
-offset_bottom = 1123.0
-mouse_filter = 2
-texture = ExtResource("t_cloud1")
-script = ExtResource("3_ibv6u")
-sprite_frames = ExtResource("t_cloudf")
-metadata/_custom_type_script = "uid://byxsyi0li4ryo"
-
 [node name="Title" type="TextureRect" parent="UI/StartMenu/Hero" unique_id=943426003]
 layout_mode = 0
-offset_left = 124.0
-offset_top = 390.0
-offset_right = 1532.0
-offset_bottom = 1030.0
-scale = Vector2(0.585, 0.585)
+offset_left = -30.7
+offset_top = 243.6
+offset_right = 1377.3
+offset_bottom = 883.6
+scale = Vector2(0.8027, 0.8027)
 mouse_filter = 2
 texture = ExtResource("2_4p43j")
 script = ExtResource("3_ibv6u")
@@ -1341,81 +1318,18 @@ metadata/_custom_type_script = "uid://byxsyi0li4ryo"
 
 [node name="Shadow" type="TextureRect" parent="UI/StartMenu/Hero"]
 layout_mode = 0
-offset_left = 300.0
-offset_top = 1500.0
-offset_right = 780.0
-offset_bottom = 1620.0
+offset_left = 110.0
+offset_top = 1335.0
+offset_right = 970.0
+offset_bottom = 1465.0
 mouse_filter = 2
 texture = ExtResource("t_shadow")
+expand_mode = 1
 
-[node name="Thinker" type="Control" parent="UI/StartMenu/Hero"]
-layout_mode = 0
-offset_left = 340.0
-offset_top = 1150.0
-offset_right = 596.0
-offset_bottom = 1406.0
-scale = Vector2(1.5625, 1.5625)
-mouse_filter = 2
-
-[node name="FloorUL" type="TextureRect" parent="UI/StartMenu/Hero/Thinker"]
-layout_mode = 0
-offset_left = 0.0
-offset_top = 0.0
-offset_right = 128.0
-offset_bottom = 128.0
-mouse_filter = 2
-texture = ExtResource("t_ul1")
-script = ExtResource("3_ibv6u")
-sprite_frames = ExtResource("t_ulf")
-metadata/_custom_type_script = "uid://byxsyi0li4ryo"
-
-[node name="FloorUR" type="TextureRect" parent="UI/StartMenu/Hero/Thinker"]
-layout_mode = 0
-offset_left = 128.0
-offset_top = 0.0
-offset_right = 256.0
-offset_bottom = 128.0
-mouse_filter = 2
-texture = ExtResource("t_ur1")
-script = ExtResource("3_ibv6u")
-sprite_frames = ExtResource("t_urf")
-metadata/_custom_type_script = "uid://byxsyi0li4ryo"
-
-[node name="FloorDL" type="TextureRect" parent="UI/StartMenu/Hero/Thinker"]
-layout_mode = 0
-offset_left = 0.0
-offset_top = 128.0
-offset_right = 128.0
-offset_bottom = 256.0
-mouse_filter = 2
-texture = ExtResource("t_dl1")
-script = ExtResource("3_ibv6u")
-sprite_frames = ExtResource("t_dlf")
-metadata/_custom_type_script = "uid://byxsyi0li4ryo"
-
-[node name="FloorDR" type="TextureRect" parent="UI/StartMenu/Hero/Thinker"]
-layout_mode = 0
-offset_left = 128.0
-offset_top = 128.0
-offset_right = 256.0
-offset_bottom = 256.0
-mouse_filter = 2
-texture = ExtResource("t_dr1")
-script = ExtResource("3_ibv6u")
-sprite_frames = ExtResource("t_drf")
-metadata/_custom_type_script = "uid://byxsyi0li4ryo"
-
-[node name="Minotaur" type="TextureRect" parent="UI/StartMenu/Hero/Thinker"]
-layout_mode = 0
-offset_left = 0.0
-offset_top = 0.0
-offset_right = 256.0
-offset_bottom = 256.0
-mouse_filter = 2
-texture = ExtResource("t_player1")
-script = ExtResource("3_ibv6u")
-sprite_frames = ExtResource("t_playerf")
-metadata/_custom_type_script = "uid://byxsyi0li4ryo"
+[node name="Board" type="Node2D" parent="UI/StartMenu/Hero"]
+position = Vector2(540, 1105)
+scale = Vector2(0.742, 0.742)
+script = ExtResource("t_board")
 
 [node name="TextureRect" type="TextureRect" parent="UI/StartMenu" unique_id=1350448957]
 layout_mode = 1
@@ -1424,10 +1338,10 @@ anchor_left = 0.5
 anchor_top = 1.0
 anchor_right = 0.5
 anchor_bottom = 1.0
-offset_left = -128.0
-offset_top = -252.0
-offset_right = 128.0
-offset_bottom = -124.0
+offset_left = -145.0
+offset_top = -346.0
+offset_right = 145.0
+offset_bottom = -201.0
 grow_horizontal = 2
 grow_vertical = 0
 pivot_offset_ratio = Vector2(0.5, 1)

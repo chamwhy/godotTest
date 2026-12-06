@@ -25,6 +25,9 @@ const SAVE_VERSION := 1
 const SAVE_DEBOUNCE := 0.5
 
 var _config := ConfigFile.new()
+## false면 디스크에 쓰지 않는다 — 값은 메모리에서만 바뀐다.
+## 웹 "이 맵 플레이"(WebTestMap)에서 끈다. 테스트 판이 평소 진행도에 섞이지 않게.
+var persist := true
 var _dirty := false
 var _save_timer: Timer
 
@@ -39,6 +42,7 @@ func _ready() -> void:
 	_save_timer.timeout.connect(flush)
 	add_child(_save_timer)
 
+	persist = not WebTestMap.check()
 	load_data()
 
 
@@ -82,6 +86,9 @@ func wipe() -> void:
 ## 즉시 디스크에 쓴다. 앱 종료/백그라운드 진입 시 자동 호출된다.
 func flush() -> void:
 	if not _dirty:
+		return
+	if not persist:
+		_dirty = false
 		return
 	var err := _config.save(SAVE_PATH)
 	if err != OK:

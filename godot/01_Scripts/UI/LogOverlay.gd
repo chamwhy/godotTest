@@ -8,6 +8,8 @@ extends CanvasLayer
 
 ## 출시 빌드에서 끄려면 false
 const ENABLED := true
+## 웹 빌드에선 감춘다 — 브라우저 안의 Godot는 기기 글꼴을 못 써서 한글이 네모로 깨진다.
+## 기록은 그대로 남는다 (브라우저 개발자 도구 콘솔에도 찍힌다).
 
 ## 화면에 보일 최대 줄 수 (줄바꿈된 줄 기준)
 const MAX_VISIBLE_LINES := 14
@@ -28,7 +30,7 @@ func _init() -> void:
 
 func _ready() -> void:
 	layer = LAYER
-	visible = ENABLED
+	visible = ENABLED and not OS.has_feature("web")
 	if not ENABLED:
 		return
 	# 설정창이 트리를 멈춰도 로그는 계속 갱신

@@ -18,6 +18,9 @@ var wipe := false
 # Called when the node enters the scene tree for the first time.
 func _ready() -> void:
 	instance = self
+	if WebTestMap.check():
+		_ready_test_map()
+		return
 	if wipe:
 		SaveManager.wipe()
 	
@@ -44,6 +47,21 @@ func _start_game() -> void:
 	)
 	var tween2 = create_tween()
 	tween2.tween_property(hp_bar, "modulate", Color(1, 1, 1, 1), tween_dur)
+
+
+## 웹 "이 맵 플레이": 타이틀을 건너뛰고 에디터 맵으로 바로 들어간다. first_game도 건드리지 않는다.
+func _ready_test_map() -> void:
+	start_menu.visible = false   # 타이틀이 한 프레임도 비치지 않게
+	AudioManager.play_bgm()
+	StageDirector.load_stage(0, 0)   # 번호와 상관없이 에디터 맵이 나온다 (MapLoader)
+	InputManager.start_game.connect(_start_game)
+	_begin_test_map.call_deferred()
+
+
+func _begin_test_map() -> void:
+	InputManager.start_game.emit()
+	GameManager.set_state(GameManager.GameState.PLAYING)
+	Notice.show_text("test play", 2.0)
 
 
 ## 인게임 HUD(체력바·메뉴 버튼)를 보이거나 감춘다. 엔딩 연출용.

@@ -233,9 +233,26 @@ textarea{
   padding:5px 11px; cursor:pointer; font-size:12.5px; font-weight:500; color:var(--muted);
 }
 .tabs button[aria-pressed="true"]{background:var(--surface); border-color:var(--line); color:var(--fg)}
+/* 이 맵 플레이 — 폰에서 엄지가 닿는 오른쪽 아래에 늘 떠 있다 */
+.playfab{
+  position:fixed; z-index:40;
+  right:max(16px, env(safe-area-inset-right,0px));
+  bottom:calc(16px + env(safe-area-inset-bottom,0px));
+  display:inline-flex; align-items:center; gap:8px;
+  height:52px; padding:0 22px 0 18px; border:0; border-radius:26px; cursor:pointer;
+  background:#2f7d4f; color:#fff; font-size:16px; font-weight:700; letter-spacing:-.01em;
+  box-shadow:0 2px 0 rgba(0,0,0,.08), 0 8px 24px rgba(47,125,79,.35);
+  -webkit-tap-highlight-color:transparent; touch-action:manipulation;
+}
+.playfab:hover{background:#286b43}
+.playfab:active{transform:translateY(1px)}
+.playfab:focus-visible{outline:3px solid #2f7d4f; outline-offset:3px}
+.playfab .tri{font-size:14px}
+/* 떠 있는 버튼이 맨 아래 내용을 가리지 않게 */
+body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
 .toast{
   position:fixed; left:50%; translate:-50% 0;
-  bottom:calc(20px + env(safe-area-inset-bottom,0px)); z-index:50;
+  bottom:calc(80px + env(safe-area-inset-bottom,0px)); z-index:50;
   background:var(--fg); color:var(--bg); padding:9px 16px; border-radius:8px;
   font-size:13px; font-weight:500; box-shadow:0 6px 24px rgba(0,0,0,.22);
 }
@@ -266,6 +283,26 @@ textarea{
 .sitetabs a[aria-current="page"]{color:var(--ink,var(--fg,#1d1c1a)); border-bottom-color:#2f7d4f}
 .sitetabs a:focus-visible{outline:2px solid #2f7d4f; outline-offset:-3px; border-radius:3px}
 .sitetabs .mark{font-size:15px; line-height:1}
+/* 게임 플레이 — 탭 줄 오른쪽 끝의 큰 버튼. play/ 는 GitHub Actions가 빌드해 올린 웹판 게임이다. */
+.sitetabs a.play{
+  margin-left:auto; align-self:center; gap:8px;
+  padding:0 18px; height:38px; border:0; border-radius:19px;
+  background:#2f7d4f; color:#fff; font-size:15px; font-weight:700;
+  box-shadow:0 1px 0 rgba(0,0,0,.08), 0 3px 10px rgba(47,125,79,.28);
+}
+.sitetabs a.play:hover{background:#286b43; color:#fff}
+.sitetabs a.play:active{transform:translateY(1px)}
+.sitetabs a.play:focus-visible{outline:2px solid #2f7d4f; outline-offset:2px; border-radius:19px}
+.sitetabs a.play .tri{font-size:13px}
+/* 폰: 탭 둘 + 플레이 버튼이 한 줄에 들어가게 줄인다 */
+@media (max-width:520px){
+  .sitetabs-in{gap:0; padding-left:max(10px,env(safe-area-inset-left,0px)); padding-right:max(10px,env(safe-area-inset-right,0px))}
+  .sitetabs a{padding:11px 9px 9px; font-size:13.5px; gap:5px}
+  .sitetabs .mark{font-size:13px}
+  .sitetabs a.play{padding:0 14px; height:36px; font-size:14.5px; gap:6px}
+  .sitetabs a.play .long{display:none}
+}
+@media (max-width:360px){ .sitetabs .mark{display:none} }
 </style>
 </head>
 <body>
@@ -273,6 +310,7 @@ textarea{
   <div class="sitetabs-in">
     <a href="index.html"><span class="mark" aria-hidden="true">▦</span>전체 스테이지</a>
     <a href="editor.html" aria-current="page"><span class="mark" aria-hidden="true">✎</span>레벨 에디터</a>
+    <a class="play" href="play/" title="웹판 게임을 연다 (처음 한 번은 약 15MB를 받는다)"><span class="tri" aria-hidden="true">▶</span><span><span class="long">게임 </span>플레이</span></a>
   </div>
 </nav>
 <div class="wrap">
@@ -365,6 +403,7 @@ textarea{
 </div>
 
 </div>
+<button type="button" class="playfab" id="playMap" title="지금 격자의 맵을 웹판 게임으로 바로 열어 본다"><span class="tri" aria-hidden="true">▶</span>이 맵 플레이</button>
 <script src="viewer/data.js"></script>
 <script>
 // 프리셋은 레벨 디자인 시트와 같은 원본(viewer/data.js)을 읽는다.
@@ -1183,6 +1222,17 @@ function setupUI(){
     }catch(err){ toast('읽지 못했다: ' + err.message); }
   });
 
+  // 이 맵 플레이 — 지금 맵 JSON을 localStorage에 넣고 웹판 게임(play/?test)을 연다.
+  // 게임 쪽은 godot/01_Scripts/Systems/Map/WebTestMap.gd 가 같은 키로 읽는다.
+  $('playMap').addEventListener('click', () => {
+    if(!S.ents.some(e => e.obj_type === 'player')){ toast('플레이어를 하나 놓아야 플레이할 수 있다'); return; }
+    try{
+      localStorage.setItem(PLAY_KEY, buildJSON());
+      sessionStorage.setItem(RESUME_KEY, '1');
+    }catch(_){ toast('브라우저 저장소를 쓸 수 없어 맵을 넘기지 못했다'); return; }
+    location.href = 'play/?test';
+  });
+
   $('theme').addEventListener('click', () => {
     const r = document.documentElement;
     const now = r.getAttribute('data-theme');
@@ -1219,10 +1269,32 @@ function setupUI(){
 // tools/level_viewer/build.py 를 다시 돌려야 한다는 뜻이다.
 if(LD) $('dataInfo').textContent = `프리셋 ${Object.keys(PRESETS).length}개 · ${LD.generated} · ${LD.commit}`;
 
+// 이 맵 플레이에서 돌아오면, 페이지가 새로 열렸더라도 테스트하던 맵을 다시 띄운다
+// (폰 브라우저는 뒤로 가기 때 페이지를 새로 여는 일이 잦다)
+const PLAY_KEY = 'mct.testMap';
+const RESUME_KEY = 'mct.editor.resume';
+function resumeFromPlay(){
+  try{
+    if(sessionStorage.getItem(RESUME_KEY) !== '1') return false;
+    sessionStorage.removeItem(RESUME_KEY);
+    const raw = localStorage.getItem(PLAY_KEY);
+    if(!raw) return false;
+    loadRaw(JSON.parse(raw)); render();
+    toast('테스트하던 맵을 다시 열었다');
+    return true;
+  }catch(_){ return false; }
+}
+// 페이지가 그대로 되살아난 경우(뒤로 가기 캐시)엔 상태가 남아 있으니 표시만 지운다
+addEventListener('pageshow', ev => {
+  if(ev.persisted){ try{ sessionStorage.removeItem(RESUME_KEY); }catch(_){} }
+});
+
 const hasData = fillPresets();
 setupGrid();
 setupUI();
-if(hasData){
+if(resumeFromPlay()){
+  // 테스트하던 맵을 띄웠다
+} else if(hasData){
   loadPreset($('preset').value);
 } else {
   // data.js 없이도 새 맵은 그릴 수 있게 해둔다 (이 파일만 따로 열었을 때)
