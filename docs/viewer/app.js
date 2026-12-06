@@ -67,13 +67,18 @@
   }
 
   // 고블린 표시 — 게임 화면에는 없는 뷰어 전용 표식. 순찰 = 바라보는 방향 화살표, 추적 = 과녁
-  // 발판 — 바닥의 속성(tile_map 값 2). 전용 그림이 없어 게임의 임시 패드
-  // (Tile.PlatePadPlaceholder: 바닥보다 작은 둥근 사각형, 안 눌림 = 회색)와 같은 모양을 그린다
+  // 발판 — 바닥의 속성(tile_map 값 2). 게임 그림(plate-corner, 칸 네 귀퉁이의 꺾쇠)과 같은 모양.
+  // 레벨 시트는 시작 상태를 보여 주므로 안 눌린 회색 꺾쇠로 그린다
   function plateMark(ctx, X, Y) {
-    const s = T * 212 / 256, r = T * 40 / 256;
+    const k = T / 256, a = 26 * k, b = 82 * k, c = 174 * k, d = 230 * k;
     ctx.save();
-    ctx.lineWidth = T * 6 / 256; ctx.strokeStyle = "rgba(130,130,124,.9)"; ctx.fillStyle = "rgba(168,168,158,.8)";
-    ctx.beginPath(); ctx.roundRect(X + (T - s) / 2, Y + (T - s) / 2, s, s, r); ctx.fill(); ctx.stroke();
+    ctx.lineWidth = 14 * k; ctx.strokeStyle = "#a6a39a"; ctx.lineCap = "round"; ctx.lineJoin = "round";
+    ctx.beginPath();
+    ctx.moveTo(X + a, Y + b); ctx.lineTo(X + a, Y + a); ctx.lineTo(X + b, Y + a);
+    ctx.moveTo(X + c, Y + a); ctx.lineTo(X + d, Y + a); ctx.lineTo(X + d, Y + b);
+    ctx.moveTo(X + a, Y + c); ctx.lineTo(X + a, Y + d); ctx.lineTo(X + b, Y + d);
+    ctx.moveTo(X + c, Y + d); ctx.lineTo(X + d, Y + d); ctx.lineTo(X + d, Y + c);
+    ctx.stroke();
     ctx.restore();
   }
 

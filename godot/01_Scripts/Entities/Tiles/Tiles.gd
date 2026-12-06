@@ -102,35 +102,54 @@ func apply_data(data: Dictionary):
 ## 스테이지의 모든 발판이 눌려야(그리고 고치가 다 깨져야) 클리어 포탈이 켜진다 (StageContext).
 ## ─────────────────────────────────────────────────────────────
 
-## 발판 패드 그림. 비워 두면 코드로 그린 임시 둥근 사각형을 쓴다.
-## 그림은 흰색 바탕으로 그리면 아래 색이 그대로 입혀진다.
-@export var plate_pad_texture: Texture2D
+## 발판 그림 — 칸 네 귀퉁이의 꺾쇠, 눌리면 안쪽에 옅은 초록이 깔린다.
+## 위에 돌·미노타우로스가 올라가도 칸 가장자리는 보이므로 상태가 가려지지 않는다.
+## 두 겹 모두 흰색으로 그린 SpriteFrames이고 색은 modulate로 입힌다(바닥처럼 3프레임으로 일렁인다).
+## 그림을 바꾸려면 03_Resources/Tile/Plate/plate-corner_*.png, plate-fill_*.png 를 흰색으로 다시 그려 덮어쓴다.
+@export var plate_corner_frames: SpriteFrames
+@export var plate_fill_frames: SpriteFrames
 
-const PLATE_COLOR_OFF := Color(0.66, 0.66, 0.62, 0.9)   ## 안 눌림 — 차분한 회색
-const PLATE_COLOR_ON := Color(0.52, 0.74, 0.5, 0.95)    ## 눌림 — 쨍하지 않은 초록
+const PLATE_CORNER_OFF := Color("a6a39a")                 ## 안 눌림 — 차분한 회색 꺾쇠
+const PLATE_CORNER_ON := Color("5e9e4c")                  ## 눌림 — 쨍하지 않은 초록 꺾쇠
+const PLATE_FILL_OFF := Color(0.77, 0.89, 0.71, 0.0)      ## 안 눌림 — 안쪽은 바닥 그대로
+const PLATE_FILL_ON := Color(0.77, 0.89, 0.71, 0.6)       ## 눌림 — 안쪽에 옅은 초록
 const PLATE_FADE := 0.25
 
 var is_plate := false
 var plate_pressed := false   ## 논리 상태 (눌림)
 var _plate_pad: Node2D
+var _plate_fill: AnimatedSprite2D
+var _plate_corners: AnimatedSprite2D
 var _plate_tween: Tween
 var _plate_shown := false    ## 그림이 향하고 있는 상태
 
 
 func _setup_plate() -> void:
 	is_plate = true
-	if plate_pad_texture != null:
-		var sprite := Sprite2D.new()
-		sprite.texture = plate_pad_texture
-		_plate_pad = sprite
-	else:
-		_plate_pad = PlatePadPlaceholder.new()
+	_plate_pad = Node2D.new()
 	_plate_pad.name = "PlatePad"
 	add_child(_plate_pad)
-	_plate_pad.modulate = PLATE_COLOR_OFF
+	_plate_fill = _add_plate_layer("Fill", plate_fill_frames)
+	_plate_corners = _add_plate_layer("Corners", plate_corner_frames)
+	_set_plate_look(false)
 	StageContext.register_plate(self)
 	GridManager.element_settled.connect(_on_plate_cell_event)
 	GridManager.element_exited.connect(_on_plate_cell_event)
+
+
+func _add_plate_layer(layer_name: String, frames: SpriteFrames) -> AnimatedSprite2D:
+	var sprite := AnimatedSprite2D.new()
+	sprite.name = layer_name
+	sprite.sprite_frames = frames
+	_plate_pad.add_child(sprite)
+	if frames != null:
+		sprite.play(&"default")
+	return sprite
+
+
+func _set_plate_look(on: bool) -> void:
+	_plate_corners.modulate = PLATE_CORNER_ON if on else PLATE_CORNER_OFF
+	_plate_fill.modulate = PLATE_FILL_ON if on else PLATE_FILL_OFF
 
 
 ## 지금 이 칸에 무게가 있는가. include_portal = 켜진 클리어 포탈도 무게로 칠지.
@@ -181,7 +200,7 @@ func sync_plate_visual() -> void:
 	if fading:
 		_plate_tween.kill()
 	_plate_shown = plate_pressed
-	_plate_pad.modulate = PLATE_COLOR_ON if plate_pressed else PLATE_COLOR_OFF
+	_set_plate_look(plate_pressed)
 
 
 func _register_animations() -> void:
@@ -194,25 +213,14 @@ func _anim_plate(tween: Tween, _data: Dictionary, on: bool) -> void:
 	if _plate_tween != null and _plate_tween.is_valid():
 		_plate_tween.kill()
 	_plate_shown = on
-	# 패드 색만 부드럽게 바꾼다. 턴 진행을 기다리게 하지 않도록 따로 돌린다.
-	_plate_tween = create_tween()
-	_plate_tween.tween_property(_plate_pad, "modulate", PLATE_COLOR_ON if on else PLATE_COLOR_OFF, PLATE_FADE) \
+	# 꺾쇠 색과 안쪽 초록만 부드럽게 바꾼다. 턴 진행을 기다리게 하지 않도록 따로 돌린다.
+	_plate_tween = create_tween().set_parallel(true)
+	_plate_tween.tween_property(_plate_corners, "modulate", PLATE_CORNER_ON if on else PLATE_CORNER_OFF, PLATE_FADE) \
+		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	_plate_tween.tween_property(_plate_fill, "modulate", PLATE_FILL_ON if on else PLATE_FILL_OFF, PLATE_FADE) \
 		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	tween.tween_interval(0.0)
 
 
-## 발판 그림이 생기기 전까지 쓰는 임시 패드: 바닥보다 조금 작은 둥근 사각형.
-## 흰색으로 그리고 색은 modulate로 입힌다.
-class PlatePadPlaceholder extends Node2D:
-	const SIZE := 212.0   ## 한 변 — 타일(256)보다 조금 작게. 위에 개체가 있어도 둘레로 색이 보이게
-
-	func _draw() -> void:
-		var box := StyleBoxFlat.new()
-		box.bg_color = Color(1, 1, 1, 0.85)
-		box.border_color = Color(0.78, 0.78, 0.78, 1)
-		box.set_border_width_all(6)
-		box.set_corner_radius_all(36)
-		var half := SIZE * 0.5
-		draw_style_box(box, Rect2(Vector2(-half, -half), Vector2(SIZE, SIZE)))
 #endregion
 	

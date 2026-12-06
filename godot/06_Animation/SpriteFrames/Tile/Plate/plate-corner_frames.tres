@@ -1,0 +1,22 @@
+[gd_resource type="SpriteFrames" format=3]
+
+[ext_resource type="Texture2D" uid="uid://cwa0plqbqxdw7" path="res://03_Resources/Tile/Plate/plate-corner_1.png" id="1_corner"]
+[ext_resource type="Texture2D" uid="uid://b5bgb2hii28ea" path="res://03_Resources/Tile/Plate/plate-corner_2.png" id="2_corner"]
+[ext_resource type="Texture2D" uid="uid://cmkn2rpgqwv5t" path="res://03_Resources/Tile/Plate/plate-corner_3.png" id="3_corner"]
+
+[resource]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("1_corner")
+}, {
+"duration": 1.0,
+"texture": ExtResource("2_corner")
+}, {
+"duration": 1.0,
+"texture": ExtResource("3_corner")
+}],
+"loop": 1,
+"name": &"default",
+"speed": 5.0
+}]

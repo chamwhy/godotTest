@@ -139,8 +139,19 @@ select:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 }
 .cell.hole{background:var(--tile-hole); border-color:#000}
 /* 발판 = 바닥의 속성. 게임처럼 바닥보다 조금 작은 둥근 패드를 깐다 (위 개체와 같이 보임) */
-.cell.plate::before{content:""; position:absolute; inset:8%; border-radius:22%;
-  background:var(--c-plate); opacity:.45; pointer-events:none}
+/* 발판 = 칸 네 귀퉁이의 꺾쇠 (게임 그림과 같은 모양) */
+.cell.plate::before{content:""; position:absolute; inset:10%; pointer-events:none; opacity:.9;
+  --pc:var(--c-plate); --pw:3px; --pl:26%;
+  background:
+    linear-gradient(var(--pc),var(--pc)) top left/var(--pl) var(--pw),
+    linear-gradient(var(--pc),var(--pc)) top left/var(--pw) var(--pl),
+    linear-gradient(var(--pc),var(--pc)) top right/var(--pl) var(--pw),
+    linear-gradient(var(--pc),var(--pc)) top right/var(--pw) var(--pl),
+    linear-gradient(var(--pc),var(--pc)) bottom left/var(--pl) var(--pw),
+    linear-gradient(var(--pc),var(--pc)) bottom left/var(--pw) var(--pl),
+    linear-gradient(var(--pc),var(--pc)) bottom right/var(--pl) var(--pw),
+    linear-gradient(var(--pc),var(--pc)) bottom right/var(--pw) var(--pl);
+  background-repeat:no-repeat}
 .cell.sel{outline:2px solid var(--accent); outline-offset:1px; z-index:2}
 .cell.dragover{outline:2px dashed var(--accent); outline-offset:1px; z-index:2}
 .cell:focus-visible{outline:2px solid var(--accent); outline-offset:1px; z-index:2}
