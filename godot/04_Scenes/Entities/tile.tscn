@@ -21,6 +21,8 @@
 [ext_resource type="SpriteFrames" uid="uid://v4mmpju8fvoc" path="res://06_Animation/SpriteFrames/Tile/Floor/floor-ur-open_frames.tres" id="23_xmynd"]
 [ext_resource type="SpriteFrames" uid="uid://bhka1tc4w7db8" path="res://06_Animation/SpriteFrames/Tile/Floor/floor-dl-open_frames.tres" id="24_iaaua"]
 [ext_resource type="SpriteFrames" uid="uid://dlblkmcmmcd2m" path="res://06_Animation/SpriteFrames/Tile/Floor/floor-dr-open_frames.tres" id="25_60g8f"]
+[ext_resource type="SpriteFrames" path="res://06_Animation/SpriteFrames/Tile/Plate/plate-corner_frames.tres" id="p_corner"]
+[ext_resource type="SpriteFrames" path="res://06_Animation/SpriteFrames/Tile/Plate/plate-fill_frames.tres" id="p_fill"]
 
 [node name="Tile" type="Node2D" unique_id=161660379 node_paths=PackedStringArray("dust", "ul_animSprite", "ur_animSprite", "dl_animSprite", "dr_animSprite")]
 script = ExtResource("1_g1qca")
@@ -30,6 +32,8 @@ ul_animSprite = NodePath("SpriteUL")
 ur_animSprite = NodePath("SpriteUR")
 dl_animSprite = NodePath("SpriteDL")
 dr_animSprite = NodePath("SpriteDR")
+plate_corner_frames = ExtResource("p_corner")
+plate_fill_frames = ExtResource("p_fill")
 ul_frames = Array[SpriteFrames]([ExtResource("22_wcbrc"), ExtResource("10_uphdg"), ExtResource("22_wcbrc"), ExtResource("10_uphdg"), ExtResource("11_klgjt"), ExtResource("12_ebfwp"), ExtResource("11_klgjt"), ExtResource("13_mxfya")])
 ur_frames = Array[SpriteFrames]([ExtResource("23_xmynd"), ExtResource("15_wcbrc"), ExtResource("23_xmynd"), ExtResource("15_wcbrc"), ExtResource("10_uphdg"), ExtResource("16_xmynd"), ExtResource("10_uphdg"), ExtResource("13_mxfya")])
 dl_frames = Array[SpriteFrames]([ExtResource("24_iaaua"), ExtResource("11_klgjt"), ExtResource("24_iaaua"), ExtResource("11_klgjt"), ExtResource("18_iaaua"), ExtResource("19_60g8f"), ExtResource("18_iaaua"), ExtResource("13_mxfya")])
