@@ -163,7 +163,7 @@ OBJECT_INFO = {
     "stone": {"name": "돌", "art": "돌 그림(Stone)", "frames": [("sprite_frames", "돌 — 3프레임")],
                 "code": "Stone.on_hit — 맞은 힘만큼 날아가고, 날아간 거리만큼 힘이 준다"},
     "cookie": {"name": "쿠키", "art": "쿠키 그림(Cookie)", "frames": [("sprite_frames", "쿠키 — 3프레임")],
-               "code": "Cookie — 체력 +heal. 들어온 개체가 무엇이든 소멸 (효과는 on_heal 이 있을 때만)"},
+               "code": "Cookie — 체력 +heal. 들어온 개체가 무엇이든 소멸 (효과는 on_heal 이 있을 때만). 맞으면 회복 없이 부서짐"},
     "plate": {"name": "발판 (바닥 속성, tile_map 2)", "art": "칸 네 귀퉁이의 꺾쇠 + 안쪽 채움 (흰색 그림에 코드가 색을 입힘: 안 눌림 회색 꺾쇠 → 눌림 초록 꺾쇠 + 옅은 초록, 0.25초)",
               "frames": [("plate_corner_frames", "꺾쇠 — 3프레임 (흰색)"), ("plate_fill_frames", "안쪽 채움 — 3프레임 (흰색, 눌리면 옅은 초록)")],
               "code": "Tile 발판 — 가시 아닌 무게(플레이어·돌·벽·항아리·칠리·쿠키·켜진 실타래 등)가 멈춰 있으면 눌림. 전부 눌려야(고치도 전멸해야) 목표 포탈이 켜짐",

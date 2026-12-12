@@ -313,14 +313,14 @@ class Ctx:
                     self.removed.add(e.id)
                     self.gobs.pop(e.id, None)
                     self.kills.append((e.id, who[0]))
-            elif e.type == "chili":
-                self.removed.add(e.id)                # 때리면 먹지 않고 부서진다
+            elif e.type in ("chili", "cookie"):
+                self.removed.add(e.id)                # 때리면 먹지 않고 부서진다 (쿠키는 회복 없이)
             elif e.type == "stone":
                 bx, by = self.boxes[e.id]
                 bd = (sign(bx - from_pos[0]), sign(by - from_pos[1]))
                 if bd != (0, 0) and (bd[0] == 0 or bd[1] == 0):
                     self.act(("box", e.id), bd, power, power)
-            # trap: 맞아도 무반응 / cookie·plate·clear·worldPortal: hitable = false
+            # trap: 맞아도 무반응 / plate·clear·worldPortal: hitable = false
 
     # ── Unit.action2  (blocked 조건 없음!)
     def act(self, who, d, spd, atk):
