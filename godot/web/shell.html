@@ -40,10 +40,10 @@ html, body{
 #canvas{ display:block; position:absolute; left:0; top:0; outline:none; touch-action:none }
 #canvas:focus{ outline:none }
 
-/* 왼쪽 위 돌아가기 — 게임 HUD는 위 가운데(안내)·오른쪽 위(메뉴)·아래(체력)라 이 자리는 비어 있다 */
+/* 왼쪽 아래 돌아가기 — 게임 HUD는 왼쪽 위(되돌리기)·위 가운데(안내)·오른쪽 위(메뉴)·아래 가운데(체력)라 이 자리는 비어 있다 */
 #back{
   position:absolute; z-index:5;
-  top:max(10px, env(safe-area-inset-top, 0px)); left:max(10px, env(safe-area-inset-left, 0px));
+  bottom:max(12px, env(safe-area-inset-bottom, 0px)); left:max(10px, env(safe-area-inset-left, 0px));
   display:inline-flex; align-items:center; gap:4px;
   height:40px; min-width:40px; padding:0 12px 0 10px; box-sizing:border-box;
   border-radius:20px; border:1.5px solid rgba(0,0,0,.14);

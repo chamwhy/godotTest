@@ -61,6 +61,10 @@
 [ext_resource type="Texture2D" uid="uid://betjbhr82qu2n" path="res://03_Resources/UI/Title/shadow.png" id="t_shadow"]
 [ext_resource type="Texture2D" uid="uid://qd8dhsmya5ah" path="res://03_Resources/Bg/bg.png" id="t_bgpat"]
 [ext_resource type="Script" uid="uid://cnf2newj4h88u" path="res://01_Scripts/UI/TitleBoard.gd" id="t_board"]
+[ext_resource type="Texture2D" uid="uid://cdoitun8gl5m8" path="res://03_Resources/UI/Menu/ui_homeBtn.png" id="46_homebtn"]
+[ext_resource type="Texture2D" uid="uid://d2xlw1x1cpghy" path="res://03_Resources/UI/Menu/ui_confirmBtn.png" id="47_okbtn"]
+[ext_resource type="Texture2D" uid="uid://bg0ujg6w5xski" path="res://03_Resources/UI/Menu/ui_undoBtn.png" id="48_undobtn"]
+[ext_resource type="Script" uid="uid://bgsmjfj5x3uux" path="res://01_Scripts/UI/UndoButton.gd" id="49_undoscr"]
 
 [sub_resource type="CompressedTexture2D" id="CompressedTexture2D_epy18"]
 
@@ -193,6 +197,16 @@ mouse_default_cursor_shape = 2
 texture_normal = ExtResource("27_nrxsk")
 ignore_texture_size = true
 stretch_mode = 0
+
+[node name="UndoBtn" type="TextureButton" parent="UI/InGame/Btns" groups=["ui_blocker"]]
+layout_mode = 1
+offset_right = 120.0
+offset_bottom = 120.0
+mouse_default_cursor_shape = 2
+texture_normal = ExtResource("48_undobtn")
+ignore_texture_size = true
+stretch_mode = 0
+script = ExtResource("49_undoscr")
 
 [node name="DeathHint" type="Node" parent="UI/InGame" unique_id=1744920311]
 script = ExtResource("43_dhint")
@@ -373,7 +387,7 @@ texture_normal = ExtResource("26_j6cho")
 [node name="HomeButton" type="TextureButton" parent="UI/InGame/SettingsPanel/Bg/BtnContainer" unique_id=901045943]
 unique_name_in_owner = true
 layout_mode = 2
-texture_normal = ExtResource("27_nrxsk")
+texture_normal = ExtResource("46_homebtn")
 
 [node name="exitBtn" type="TextureButton" parent="UI/InGame/SettingsPanel" unique_id=17927539]
 layout_mode = 1
@@ -444,7 +458,6 @@ label_settings = ExtResource("25_1tqcq")
 
 [node name="YesButton" type="TextureButton" parent="UI/InGame/AlertPanel/Bg" unique_id=1886479852]
 unique_name_in_owner = true
-self_modulate = Color(1.732707e-06, 0.6921966, 0.6954998, 1)
 layout_mode = 1
 anchors_preset = 2
 anchor_top = 1.0
@@ -453,7 +466,7 @@ offset_left = 100.0
 offset_top = -256.0
 offset_right = 356.0
 grow_vertical = 0
-texture_normal = ExtResource("32_8vkdd")
+texture_normal = ExtResource("47_okbtn")
 
 [node name="NoButton" type="TextureButton" parent="UI/InGame/AlertPanel/Bg" unique_id=16969724]
 unique_name_in_owner = true

@@ -18,7 +18,7 @@ config/name="minotaur can think"
 config/version="0.1.0"
 run/main_scene="uid://cr5oiuml1f0up"
 config/features=PackedStringArray("4.7", "Mobile")
-config/icon="res://icon.svg"
+config/icon="res://icon.png"
 
 [audio]
 

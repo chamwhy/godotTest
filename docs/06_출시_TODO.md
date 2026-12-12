@@ -28,7 +28,7 @@
 - [x] **디버그 시작점 해제** — `GameStarter.gd` `develop = false`.
       `develop = false` 경로(첫 실행 → 1-1, 이후 → 0-0)는 이미 올바르게 구현돼 있었다
 - [x] **화면 회전 고정** — `project.godot` `display/window/handheld/orientation=1`
-- [ ] **앱 아이콘 교체** — 현재 Godot 기본 `icon.svg`. 전 해상도 세트 필요
+- [~] **앱 아이콘 교체** — 체력바의 기본(평온) 미노타우로스 얼굴로 교체: `godot/icon.png`(프로젝트·창 아이콘), `godot/web/icon-180·192·512.png`(웹). **스토어용 전 해상도 세트(안드로이드 적응형·iOS)는 아직**
 - [~] **스플래시 + 앱 버전** — `config/version="0.1.0"` 추가 완료. **boot splash는 미설정**
 - [~] **엔딩 화면** — 연출 구현 완료(디졸브 → 클리어 화면 → 크레딧 → 타이틀 복귀).
       **클리어 영상 자산만 비어 있다**(플레이스홀더 3초). `docs/10_엔딩_감정틴트.md`
