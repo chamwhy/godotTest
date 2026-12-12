@@ -63,6 +63,8 @@
 [ext_resource type="Script" uid="uid://cnf2newj4h88u" path="res://01_Scripts/UI/TitleBoard.gd" id="t_board"]
 [ext_resource type="Texture2D" uid="uid://cdoitun8gl5m8" path="res://03_Resources/UI/Menu/ui_homeBtn.png" id="46_homebtn"]
 [ext_resource type="Texture2D" uid="uid://d2xlw1x1cpghy" path="res://03_Resources/UI/Menu/ui_confirmBtn.png" id="47_okbtn"]
+[ext_resource type="Texture2D" uid="uid://bg0ujg6w5xski" path="res://03_Resources/UI/Menu/ui_undoBtn.png" id="48_undobtn"]
+[ext_resource type="Script" uid="uid://bgsmjfj5x3uux" path="res://01_Scripts/UI/UndoButton.gd" id="49_undoscr"]
 
 [sub_resource type="CompressedTexture2D" id="CompressedTexture2D_epy18"]
 
@@ -195,6 +197,16 @@ mouse_default_cursor_shape = 2
 texture_normal = ExtResource("27_nrxsk")
 ignore_texture_size = true
 stretch_mode = 0
+
+[node name="UndoBtn" type="TextureButton" parent="UI/InGame/Btns" groups=["ui_blocker"]]
+layout_mode = 1
+offset_right = 120.0
+offset_bottom = 120.0
+mouse_default_cursor_shape = 2
+texture_normal = ExtResource("48_undobtn")
+ignore_texture_size = true
+stretch_mode = 0
+script = ExtResource("49_undoscr")
 
 [node name="DeathHint" type="Node" parent="UI/InGame" unique_id=1744920311]
 script = ExtResource("43_dhint")
