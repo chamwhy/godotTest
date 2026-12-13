@@ -14,7 +14,8 @@
 <title>Minotaur Can Think</title>
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
-<link rel="manifest" href="manifest.webmanifest">
+<!-- 웹앱 매니페스트(index.manifest.json)와 서비스 워커는 Godot PWA 내보내기가 넣는다 — 아래 Godot 헤드 삽입 자리.
+     매니페스트 내용은 godot/web/manifest.webmanifest 를 build.sh가 덮어쓴 것. -->
 <style>
 :root{
   --bg:#e8e8e8; --side:#d3d2ce; --ink:#1d1c1a; --muted:#6b6963; --accent:#2f7d4f;
@@ -55,6 +56,32 @@ html, body{
 #back:active{ background:rgba(255,255,255,.95) }
 #back.test{ background:var(--accent); border-color:transparent; color:#fff }
 
+/* 앱 설치 — 안드로이드 크롬 등에서 설치 가능할 때만 (beforeinstallprompt). ‹ 버튼 바로 위 */
+#install{
+  position:absolute; z-index:5;
+  left:max(10px, env(safe-area-inset-left, 0px));
+  bottom:calc(max(12px, env(safe-area-inset-bottom, 0px)) + 50px);
+  display:inline-flex; align-items:center; gap:6px;
+  height:40px; padding:0 14px; border:0; border-radius:20px;
+  background:var(--accent); color:#fff; font:700 14px/1 var(--font);
+  box-shadow:0 2px 10px rgba(0,0,0,.18); touch-action:manipulation; cursor:pointer;
+}
+#install[hidden]{ display:none }
+/* 아이폰·아이패드: 설치 버튼이 없어 '홈 화면에 추가' 길을 한 번 알려 준다 (✕로 닫으면 다시 안 뜸) */
+#iosHint{
+  position:absolute; z-index:6; left:50%; transform:translateX(-50%);
+  top:calc(max(10px, env(safe-area-inset-top, 0px)) + 64px);
+  width:min(86%, 340px); box-sizing:border-box; padding:12px 44px 12px 16px;
+  border-radius:14px; background:rgba(29,28,26,.92); color:#fff;
+  font-size:14px; line-height:1.55; box-shadow:0 6px 24px rgba(0,0,0,.25);
+}
+#iosHint[hidden]{ display:none }
+#iosHint b{ color:#9fe0b4 }
+#iosHint .x{
+  position:absolute; right:4px; top:4px; width:40px; height:40px;
+  border:0; background:none; color:#fff; font-size:18px; cursor:pointer;
+}
+
 #status{
   position:absolute; inset:0; z-index:4; background:var(--bg);
   display:flex; flex-direction:column; align-items:center; justify-content:center;
@@ -76,6 +103,9 @@ $GODOT_HEAD_INCLUDE
 <div id="frame">
   <canvas id="canvas">이 브라우저는 canvas를 지원하지 않습니다.</canvas>
   <a id="back" href="../" aria-label="레벨 시트로 돌아가기"><span class="arrow" aria-hidden="true">‹</span><span class="label"></span></a>
+  <button id="install" type="button" hidden><span aria-hidden="true">📲</span>앱 설치</button>
+  <div id="iosHint" role="note" hidden>홈 화면에 추가하면 앱처럼 바로 열려요<br>
+    <b>공유</b> 버튼 → <b>홈 화면에 추가</b><button class="x" type="button" aria-label="닫기">✕</button></div>
   <div id="status" role="status" aria-live="polite">
     <img src="logo.png" alt="Minotaur Can Think" onerror="this.remove()">
     <div class="bar busy"><i id="bar"></i></div>
@@ -133,6 +163,66 @@ const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
   if (window.ResizeObserver) new ResizeObserver(fit).observe(frame);
 
   canvas.addEventListener('contextmenu', (ev) => ev.preventDefault());
+
+  // ── 웹앱 설치 (폰 홈 화면 아이콘으로 바로 열기)
+  const standalone = matchMedia('(display-mode: standalone)').matches
+    || matchMedia('(display-mode: fullscreen)').matches || navigator.standalone === true;
+  const install = document.getElementById('install');
+  let installEvent = null;
+  addEventListener('beforeinstallprompt', (ev) => {   // 안드로이드 크롬·삼성 인터넷·데스크톱 크롬/엣지
+    ev.preventDefault();                               // 브라우저 기본 띠 대신 우리 버튼
+    installEvent = ev;
+    install.hidden = false;
+  });
+  install.addEventListener('click', async () => {
+    if (!installEvent) return;
+    installEvent.prompt();
+    try { await installEvent.userChoice; } catch (e) { /* 무시 */ }
+    installEvent = null;
+    install.hidden = true;
+    canvas.focus();
+  });
+  addEventListener('appinstalled', () => { install.hidden = true; });
+
+  const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent)
+    || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const HINT_KEY = 'mct.iosHintClosed';
+  let hintClosed = false;
+  try { hintClosed = localStorage.getItem(HINT_KEY) === '1'; } catch (e) { /* 저장소 막힘 */ }
+  if (isIOS && !standalone && !testMode && !hintClosed) {
+    const hint = document.getElementById('iosHint');
+    hint.hidden = false;
+    hint.querySelector('.x').addEventListener('click', () => {
+      hint.hidden = true;
+      try { localStorage.setItem(HINT_KEY, '1'); } catch (e) { /* 저장소 막힘 */ }
+      canvas.focus();
+    });
+  }
+
+  // ── 오프라인 캐시·새 버전 (서비스 워커 = Godot의 index.service.worker.js, 엔진이 시작하며 등록)
+  //  · 처음 깔릴 때: 이 페이지를 바로 맡기고(claim) 게임 파일(wasm·pck)을 캐시에 넣는다 → 다음부터 오프라인으로도 열림
+  //  · 새 버전이 올라오면: 열 때·앱이 다시 앞으로 올 때 확인 → 새 워커가 다 깔리는 대로 한 번 새로고침해 반영 (머지 → 배포 뒤 앱을 열면 곧 최신판)
+  if ('serviceWorker' in navigator) {
+    const hadController = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.ready.then((reg) => {
+      if (!hadController && reg.active) {
+        navigator.serviceWorker.addEventListener('controllerchange', () => {
+          for (const f of ['index.wasm', 'index.pck']) fetch(f).catch(() => { /* 다음에 */ });
+        }, { once: true });
+        reg.active.postMessage('claim');
+      }
+      const apply = (w) => { if (w && navigator.serviceWorker.controller) w.postMessage('update'); };
+      if (reg.waiting) apply(reg.waiting);
+      reg.addEventListener('updatefound', () => {
+        const w = reg.installing;
+        if (w) w.addEventListener('statechange', () => { if (w.state === 'installed') apply(w); });
+      });
+      // 브라우저가 알아서 새 버전을 확인하는 때는 늦거나 들쭉날쭉하다 → 열 때·다시 앞으로 올 때 직접 확인
+      const check = () => { if (hadController || navigator.serviceWorker.controller) reg.update().catch(() => { /* 오프라인 */ }); };
+      check();
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); });
+    }).catch(() => { /* 서비스 워커 없이도 게임은 돈다 */ });
+  }
 
   // ── 불러오기 화면
   const MB = (n) => (n / 1048576).toFixed(n < 10485760 ? 1 : 0);

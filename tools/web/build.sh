@@ -52,7 +52,11 @@ done
 # 4) 사이트 조립 — 레벨 시트·에디터(docs/) + 게임 페이지 곁 파일
 cp -R "$ROOT/docs/." "$OUT/"
 cp "$ROOT/godot/web/icon-180.png" "$ROOT/godot/web/icon-192.png" "$ROOT/godot/web/icon-512.png" \
-   "$ROOT/godot/web/manifest.webmanifest" "$OUT/play/"
+   "$ROOT/godot/web/icon-maskable-512.png" "$OUT/play/"
+# 웹앱(PWA): Godot가 만든 index.manifest.json(셸의 $GODOT_HEAD_INCLUDE가 링크함)을 우리 것으로 덮는다.
+# 이름·짧은 이름·아이콘·범위(사이트 전체)를 우리가 정하려고. 오프라인 캐시는 Godot의 index.service.worker.js가 맡는다.
+cp "$ROOT/godot/web/manifest.webmanifest" "$OUT/play/index.manifest.json"
+[ -s "$OUT/play/index.service.worker.js" ] || { echo "PWA 서비스 워커가 없다 — export_presets.cfg 의 progressive_web_app/enabled 확인"; exit 1; }
 cp "$ROOT/godot/03_Resources/UI/Logo/ui-logo_1.png" "$OUT/play/logo.png"
 
 echo "· 완료: $OUT"
