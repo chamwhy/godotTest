@@ -14,6 +14,8 @@ bsk 게임 규칙 시뮬레이터 — GDScript 로직 1:1 이식 (origin/main �
 핵심 규칙 (2025-10 시점 main):
   · 공격 조건에서 blocked가 삭제됨 → remain_atk > 0 이면 항상 공격한다.
     따라서 화남(이동력1/공격력2)은 "걸어가면서 전방 1칸을 1의 힘으로" 때린다.
+  · 이동력과 공격력은 둘 다 행동을 시작할 때 정해진다. 걸음 도중 감정이 바뀌면 다음 행동부터 적용
+    (평온으로 가시를 밟아 화나도 그 걸음엔 안 때린다 — 2026-12-13 결정).
   · Element.apply_data가 enter_element를 부르므로 스폰 시점에 entered가 발동한다.
   · 누에고치가 하나라도 남아 있거나 발판이 하나라도 안 눌려 있으면 clear 포탈이 비활성.
   · 칠리는 피해가 항상 1이다. 벽은 부서지지 않고, 부서지는 것은 장애물(obstacle)이다.
@@ -324,9 +326,10 @@ class Ctx:
 
     # ── Unit.action2  (blocked 조건 없음!)
     def act(self, who, d, spd, atk):
+        # 공격력은 행동을 시작할 때 정해진다 (Unit.action2의 atk_at_start).
+        # 걸음 도중 가시·칠리·회복으로 감정이 바뀌어도 이번 행동의 힘은 그대로다.
         moved, blocked, pos = self.move_to(who, d, spd)
-        cur_atk = self.atk_pow() if who[0] == "player" else atk
-        remain = cur_atk - moved
+        remain = atk - moved
         if remain > 0:
             self.attack(who, remain, d, pos)
         if not self.g.has_tile(*pos):

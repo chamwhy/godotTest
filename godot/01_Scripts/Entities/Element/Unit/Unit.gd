@@ -68,12 +68,17 @@ func action2(dir: Position, spd: int, tick: int) -> void:
 	if not dir.is_straight(): return
 	if dir.is_zero(): return
 
+	# 공격력은 이동 칸수(spd)처럼 행동을 시작할 때 정해진다.
+	# 걸음 도중 가시·칠리·회복으로 감정이 바뀌어도 이번 행동은 시작할 때의 감정으로 끝낸다
+	# — 평온으로 가시를 밟아 화가 나도 그 걸음에는 휘두르지 않는다. 바뀐 감정은 다음 행동부터.
+	var atk_at_start: int = atk_pow
+
 	# 사전 시뮬레이션 루프 제거. 이동하면서 매 칸 라이브로 판정한다.
 	var res := move_to(dir, spd, tick)
 	tick = res["tick"]
 
 	# 이동한 만큼 공격력 소모
-	var remain_atk: int = atk_pow - res["moved"]
+	var remain_atk: int = atk_at_start - res["moved"]
 	#if res["blocked"] and remain_atk > 0: - blocked 조건 삭제
 	if remain_atk > 0:
 		attack(remain_atk, res["dir"], tick, res["pos"])
