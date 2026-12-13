@@ -2,6 +2,7 @@ extends Element
 class_name Cookie
 ## 쿠키. 밟으면 먹고 체력이 heal만큼 회복된 뒤 사라진다. 일회용.
 ## 무엇이 밟든 사라진다 (회복 효과는 on_heal이 있는 개체만 받는다) → 돌로 쿠키를 치울 수 있다.
+## 때리면 먹지 않고 부서진다 — 회복 없음 (칠리와 같다).
 
 #region element 별 특성
 #@export var is_block: bool = false  # 막힘 판정 여부
@@ -14,7 +15,7 @@ var eaten := false
 func apply_data(data: Dictionary) -> void:
 	super.apply_data(data)
 	is_block = false
-	hitable = false
+	hitable = true
 	heal_pow = data.get("heal", 1)
 
 	GridManager.element_entered.connect(_check_pos)
@@ -24,6 +25,12 @@ func _check_pos(pos: Position, elm: Element, tick: int) -> void:
 	if not eaten and pos.equals(cur_position):
 		heal(elm, tick)
 		eat(tick)
+
+## 맞으면 먹히지 않고 부서진다 (회복 없음)
+func on_hit(atk_data: AtkData) -> bool:
+	if eaten: return false
+	eat(atk_data.tick)
+	return true
 
 func heal(target: Element, tick: int) -> void:
 	var new_heal_data = HealData.new(
