@@ -18,7 +18,7 @@
 	"entities": [
 		{"x": 1, "y": 1, "obj_type": "wall"},
 		{"x": 5, "y": 1, "obj_type": "wall"},
-		{"x": 4, "y": 1, "obj_type": "trap", "atk": 1},
+		{"x": 2, "y": 1, "obj_type": "trap", "atk": 1},
 		{"x": 3, "y": 3, "obj_type": "clear", "to_w": 2, "to_s": 0},
 		{"x": 3, "y": 2, "obj_type": "stone"},
 		{"x": 2, "y": 3, "obj_type": "stone"},
