@@ -38,6 +38,19 @@
 .sitetabs a.play:active{transform:translateY(1px)}
 .sitetabs a.play:focus-visible{outline:2px solid #2f7d4f; outline-offset:2px; border-radius:19px}
 .sitetabs a.play .tri{font-size:13px}
+/* APK 받기 — 플레이 버튼 왼쪽. download/ 는 GitHub Actions가 빌드한 안드로이드 테스트판.
+   빌드가 만든 download/apk.json 이 있을 때만 보인다(아래 스크립트). */
+.sitetabs a[hidden]{display:none}
+.sitetabs a.apk{
+  margin-left:auto; align-self:center; gap:6px;
+  padding:0 14px; height:38px; border:1.5px solid #2f7d4f; border-radius:19px;
+  background:transparent; color:#2f7d4f; font-size:14px; font-weight:700;
+}
+.sitetabs a.apk:hover{background:rgba(47,125,79,.08); color:#286b43}
+.sitetabs a.apk:focus-visible{outline:2px solid #2f7d4f; outline-offset:2px; border-radius:19px}
+.sitetabs a.apk + a.play{margin-left:8px}
+@media (prefers-color-scheme:dark){ :root:not([data-theme="light"]) .sitetabs a.apk{color:#7fc89c; border-color:#5fae80} }
+:root[data-theme="dark"] .sitetabs a.apk{color:#7fc89c; border-color:#5fae80}
 /* 폰: 탭 둘 + 플레이 버튼이 한 줄에 들어가게 줄인다 */
 @media (max-width:520px){
   .sitetabs-in{gap:0; padding-left:max(10px,env(safe-area-inset-left,0px)); padding-right:max(10px,env(safe-area-inset-right,0px))}
@@ -45,6 +58,9 @@
   .sitetabs .mark{font-size:13px}
   .sitetabs a.play{padding:0 14px; height:36px; font-size:14.5px; gap:6px}
   .sitetabs a.play .long{display:none}
+  .sitetabs a.apk{padding:0 10px; height:36px; font-size:13.5px; gap:4px}
+  .sitetabs a.apk .long{display:none}
+  .sitetabs a.apk + a.play{margin-left:6px}
 }
 @media (max-width:360px){ .sitetabs .mark{display:none} }
 </style>
@@ -55,9 +71,27 @@
   <div class="sitetabs-in">
     <a href="index.html" aria-current="page"><span class="mark" aria-hidden="true">▦</span>전체 스테이지</a>
     <a href="editor.html"><span class="mark" aria-hidden="true">✎</span>레벨 에디터</a>
+    <a class="apk" href="download/minotaur-can-think.apk" download hidden title="안드로이드 테스트판 APK를 받는다"><span aria-hidden="true">⬇</span><span>APK<span class="long"> 받기</span></span></a>
     <a class="play" href="play/" title="웹판 게임을 연다 (처음 한 번은 약 15MB를 받는다)"><span class="tri" aria-hidden="true">▶</span><span><span class="long">게임 </span>플레이</span></a>
   </div>
 </nav>
+<script>
+// APK 버튼 — 빌드가 만든 download/apk.json 이 있을 때만 보이고, 버전·크기·빌드 시각을 툴팁에 적는다
+(function(){
+  var a = document.querySelector('.sitetabs a.apk');
+  if(!a || !window.fetch) return;
+  fetch('download/apk.json', {cache:'no-store'})
+    .then(function(r){ return r.ok ? r.json() : null; })
+    .then(function(j){
+      if(!j || !j.file) return;
+      a.href = 'download/' + j.file;
+      a.title = '안드로이드 테스트판 APK 받기 · ' + j.version + ' · ' + Math.round(j.bytes / 1048576) + 'MB · '
+              + String(j.built || '').replace('T', ' ').replace('Z', ' UTC') + ' 빌드';
+      a.hidden = false;
+    })
+    .catch(function(){ /* 로컬에서 docs/만 열면 없다 — 버튼을 숨긴 채로 둔다 */ });
+})();
+</script>
 <header class="site-head">
   <div class="wrap">
     <h1>minotaur can think 레벨 디자인 시트</h1>
