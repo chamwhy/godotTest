@@ -58,6 +58,7 @@ func _set_hp(v):
 func on_hit(atk_data: AtkData) -> bool:
 	
 	ActionManager.record_new(self, atk_data.tick, "on_damaged")
+	show_hit_number(atk_data)
 	return super.on_hit(atk_data)
 
 
