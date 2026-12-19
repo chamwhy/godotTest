@@ -24,6 +24,7 @@ class_name MyCamera
 static var instance: MyCamera
 
 ## HUD가 가리는 높이 (기준 해상도 px). 메뉴 버튼(위)·체력바(아래)에 맵이 깔리지 않게 한다.
+## 위쪽은 버튼 높이 — 버튼 윗변(화면 끝·노치에서 띄운 자리, HudLayout)부터 잰다.
 @export var hud_reserve_top := 120.0
 @export var hud_reserve_bottom := 200.0
 
@@ -123,10 +124,13 @@ func _fit_zoom(target: Rect2, center: Vector2, half_avail: Vector2) -> float:
 
 ## 맵을 놓을 수 있는 화면 영역 (뷰포트 좌표). HUD와 노치·시스템 바를 뺀다.
 func _usable_rect() -> Rect2:
-	var usable := get_viewport().get_visible_rect()
-	# HUD는 안전 영역이 아니라 화면 끝에 붙어 있으므로 화면 끝 기준으로 뺀다
-	usable.position.y += hud_reserve_top
-	usable.size.y -= hud_reserve_top + hud_reserve_bottom
+	var vp := get_viewport()
+	var usable := vp.get_visible_rect()
+	# 위: 버튼 아랫변까지 비운다. 버튼은 화면 끝·노치에서 띄워져 있다 (HudLayout)
+	var top := HudLayout.top_y(vp) + hud_reserve_top
+	# 아래: 체력바는 화면 끝에 붙어 있으므로 화면 끝 기준으로 뺀다
+	usable.size.y -= (top - usable.position.y) + hud_reserve_bottom
+	usable.position.y = top
 	var safe := _safe_rect_in_viewport()
 	if safe.has_area():
 		usable = usable.intersection(safe)
@@ -136,14 +140,7 @@ func _usable_rect() -> Rect2:
 ## 노치·펀치홀·시스템 바를 뺀 영역 (뷰포트 좌표). 모르면 빈 Rect2.
 func _safe_rect_in_viewport() -> Rect2:
 	# 데스크톱에선 "작업 표시줄을 뺀 모니터 영역"이 돌아와 창과 무관하다. 모바일에서만 쓴다.
-	if not OS.has_feature("mobile"):
-		return Rect2()
-	var safe := Rect2(DisplayServer.get_display_safe_area())
-	# 안드로이드는 창 인셋을 아직 못 받았으면 0 크기를 돌려준다
-	if not safe.has_area():
-		return Rect2()
-	# 창 픽셀 → 뷰포트 좌표. 스트레치 배율과 검은 띠 여백이 이 변환에 들어 있다.
-	return get_viewport().get_screen_transform().affine_inverse() * safe
+	return HudLayout.safe_rect_in_viewport(get_viewport())
 
 
 ## 이 값이 바뀌면 다시 맞춘다

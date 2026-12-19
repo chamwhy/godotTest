@@ -65,6 +65,7 @@
 [ext_resource type="Texture2D" uid="uid://d2xlw1x1cpghy" path="res://03_Resources/UI/Menu/ui_confirmBtn.png" id="47_okbtn"]
 [ext_resource type="Texture2D" uid="uid://bg0ujg6w5xski" path="res://03_Resources/UI/Menu/ui_undoBtn.png" id="48_undobtn"]
 [ext_resource type="Script" uid="uid://bgsmjfj5x3uux" path="res://01_Scripts/UI/UndoButton.gd" id="49_undoscr"]
+[ext_resource type="Script" uid="uid://btk4ckych6vah" path="res://01_Scripts/UI/HudButtons.gd" id="50_hudbtns"]
 
 [sub_resource type="CompressedTexture2D" id="CompressedTexture2D_epy18"]
 
@@ -184,6 +185,8 @@ layout_mode = 1
 anchors_preset = 10
 anchor_right = 1.0
 grow_horizontal = 2
+mouse_filter = 2
+script = ExtResource("50_hudbtns")
 
 [node name="MenuBtn" type="TextureButton" parent="UI/InGame/Btns" unique_id=1644817830 groups=["ui_blocker"]]
 layout_mode = 1
