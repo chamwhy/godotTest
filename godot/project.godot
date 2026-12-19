@@ -44,6 +44,7 @@ ActionManager="*uid://csx6vi4qdpjn1"
 StageDirector="*uid://dhkhxe6ska1h7"
 SceneTransition="*uid://dc3c2ayr4ampo"
 Notice="*res://04_Scenes/UI/notice.tscn"
+BackToQuit="*res://01_Scripts/Systems/AutoLoad/BackToQuit.gd"
 
 [display]
 
