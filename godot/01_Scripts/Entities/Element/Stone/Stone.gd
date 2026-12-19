@@ -31,7 +31,9 @@ func on_hit(atk_data: AtkData) -> bool:
 	# 예전엔 값을 먼저 덮어써서, 굴러가는 도중에 가시를 밟으면 Unit.action2가 이동 뒤에 읽는
 	# atk_pow가 민 힘 대신 가시 개수가 됐다 — 힘 1로 민 돌이 가시 3 위에 멈추면 앞 칸을 힘 2로 쳤다.
 	if dir.is_zero() or not dir.is_straight():
+		show_hit_number(atk_data, true)
 		return true
+	show_hit_number(atk_data)   # 굴러가기 전 칸에 띄운다 (action_dir이 cur_position을 옮긴다)
 	move_speed = atk_data.dmg
 	atk_pow = atk_data.dmg
 	action_dir(dir, atk_data.tick)

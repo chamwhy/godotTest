@@ -36,7 +36,9 @@ func update_sprite() -> void:
 func on_hit(atk_data: AtkData) -> bool:
 	if atk_data.dmg < min_atk:
 		ActionManager.record_new(self, atk_data.tick, "on_parryed")
+		show_hit_number(atk_data, true)
 		return false
+	show_hit_number(atk_data)
 	destroy_obstacle(atk_data.tick)
 	return true
 

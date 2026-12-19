@@ -57,8 +57,10 @@ func _apply_kind_look() -> void:
 #region 피격 — 체력 1이라 어떤 공격이든 죽는다
 func on_hit(atk_data: AtkData) -> bool:
 	if atk_data.dmg < 1:
+		show_hit_number(atk_data, true)
 		return false
 	ActionManager.record_new(self, atk_data.tick, "on_damaged")
+	show_hit_number(atk_data)
 	_die(atk_data.tick)
 	return true
 

@@ -33,6 +33,7 @@ func _check_pos(pos: Position, elm: Element, tick: int) -> void:
 ## 맞으면 먹히지 않고 부서진다
 func on_hit(atk_data: AtkData) -> bool:
 	if eaten: return false
+	show_hit_number(atk_data)
 	eat(atk_data.tick)
 	return true
 

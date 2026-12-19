@@ -44,6 +44,24 @@ func _register_animations() -> void:
 	_anim_handlers["undo_falling"] = _anim_undo_falling
 	_anim_handlers["vanish"]       = _anim_vanish     # ← 추가
 	_anim_handlers["respawn"]      = _anim_respawn    # ← 추가
+	_anim_handlers["hit_number"]   = _anim_hit_number
+
+
+## 맞은 만큼 작은 숫자를 띄운다. blocked면 회색(막힘·면역), 아니면 빨간색.
+## 연출 전용 기록이라 되돌리기 히스토리에 영향이 없고, 되돌릴 때 다시 뜨지도 않는다.
+## 위치는 기록 시점의 논리 칸으로 정한다 — 이동 연출이 같은 tick에 시작되면
+## 그 순간의 화면 위치는 아직 이전 칸이기 때문이다 (가시를 밟는 플레이어).
+func show_hit_number(atk_data: AtkData, blocked: bool = false) -> void:
+	ActionManager.record_presentation(self, atk_data.tick, "hit_number", {
+		"dmg": atk_data.dmg,
+		"blocked": blocked,
+		"pos": Position.position_to_world(cur_position),
+	})
+
+
+func _anim_hit_number(tween: Tween, data: Dictionary) -> void:
+	HitNumber.spawn(get_parent(), data.get("pos", position), data.get("dmg", 0), data.get("blocked", false))
+	tween.tween_interval(0.0)
 
 
 func _anim_on_damaged(tween: Tween, data: Dictionary) -> void:
