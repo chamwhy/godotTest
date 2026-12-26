@@ -22,6 +22,7 @@ python3 $T/analyze.py 02_10.json          # 상태공간/사망/낙하/필수 �
 python3 $T/analyze.py --ablate 02_10.json # 오브젝트 하나씩 제거해 영향 확인
 python3 $T/verify.py 02_10.json           # 누에고치 가해자 추적 + 포탈 버그 검출
 python3 $T/render.py 02_10.json           # 기호 표(마크다운)로 지도 출력
+python3 $T/design.py 01_0[1-9].json 02_*.json  # 레벨 디자인 검수 (소프트락·쓸모없는 오브젝트·못 가는 칸·깰 수 없는 맵의 단서)
 python3 $T/build.py spec.txt .            # ASCII 스펙 -> 맵 JSON 생성
 ```
 
